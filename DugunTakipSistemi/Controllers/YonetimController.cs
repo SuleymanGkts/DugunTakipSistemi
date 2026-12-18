@@ -37,6 +37,7 @@ public class YonetimController(ApplicationDbContext db, Yedek yedek) : Controlle
     [HttpPost]
     public IActionResult Kullanici(string ad, string parola, string rol)
     {
+        if(User.HasClaim(c=>c.Type==DenemeOturumu.Etiket)) return Bildir("Bu işlem için kendi yönetici hesabınızla giriş yapın.");
         if (string.IsNullOrWhiteSpace(ad) || string.IsNullOrWhiteSpace(parola) || parola.Trim().Length < 12 || rol is not ("Admin" or "Personel" or "Okuyucu") || db.Hesaplar.Any(x => x.Ad == ad.Trim())) return Bildir("Farklı bir kullanıcı adı ve en az 12 karakterli parola girin.");
         var h = new Hesap { Ad = ad.Trim(), Rol = rol };
         h.Hash = new PasswordHasher<Hesap>().HashPassword(h, parola.Trim()); db.Add(h); db.SaveChanges(); return Bildir("Kullanıcı oluşturuldu.");
@@ -44,6 +45,7 @@ public class YonetimController(ApplicationDbContext db, Yedek yedek) : Controlle
     [HttpPost]
     public IActionResult Durum(int id)
     {
+        if(User.HasClaim(c=>c.Type==DenemeOturumu.Etiket)) return Bildir("Bu işlem için kendi yönetici hesabınızla giriş yapın.");
         var h = db.Hesaplar.SingleOrDefault(x => x.Id == id); if(h==null)return Bildir("Kullanıcı bulunamadı. Listeyi yenileyin.");
         if (h.Ad == User.Identity!.Name) return Bildir("Kendi hesabınızı kapatamazsınız.");
         h.Aktif = !h.Aktif; db.SaveChanges(); return Bildir("Hesap durumu güncellendi.");
@@ -64,6 +66,7 @@ public class YonetimController(ApplicationDbContext db, Yedek yedek) : Controlle
     [HttpPost]
     public async Task<IActionResult> Yukle(string ad, string onay, string parola)
     {
+        if(User.HasClaim(c=>c.Type==DenemeOturumu.Etiket)) return Bildir("Bu işlem için kendi yönetici hesabınızla giriş yapın.");
         if(!string.IsNullOrWhiteSpace(HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Studyo:Domain"]))
             return Bildir("Geri yükleme için sunucuda bakım modu gerekir.");
         var h = db.Hesaplar.Single(x => x.Ad == User.Identity!.Name);

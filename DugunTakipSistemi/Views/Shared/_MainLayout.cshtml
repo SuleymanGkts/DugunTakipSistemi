@@ -342,6 +342,9 @@
             @if(TempData["Bilgi"] is string bilgi){<div class="alert alert-info no-print">@bilgi</div>}
 @if(User.IsInRole("Okuyucu")||!Lisans.Aktif){<div class="alert alert-warning" id="saltOkunur">Salt okunur erişim. @if(User.IsInRole("Admin")){<a href="/Yonetim">Lisansı etkinleştir</a>}</div>}
 @if(User.IsInRole("Admin") && Harici.Bilgi.StartsWith("Harici yedek bekliyor")){<a href="/Yonetim" class="text-danger small no-print">@Harici.Bilgi</a>}
+@if(User.HasClaim(c=>c.Type==DenemeOturumu.Etiket)){
+    <div class="alert alert-warning no-print">Yerel deneme oturumu · Değişiklikler bu bilgisayarın gerçek veritabanına kaydedilir.</div>
+}
 @RenderBody()
         </div>
     </div>

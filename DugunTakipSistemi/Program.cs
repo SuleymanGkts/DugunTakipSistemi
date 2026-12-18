@@ -46,6 +46,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         var db = ctx.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
         var user = ctx.Principal!;
+        if(user.FindFirst(DenemeOturumu.Etiket) is {} deneme)
+        {
+            if(!DenemeOturumu.Dogrula(ctx.HttpContext,deneme.Value)) ctx.RejectPrincipal();
+            return;
+        }
         var h = await db.Hesaplar.AsNoTracking().SingleOrDefaultAsync(x => x.Ad == user.Identity!.Name && x.Aktif);
         if (h == null || !user.IsInRole(h.Rol) || user.FindFirst("stamp")?.Value != AccountController.Stamp(h)) ctx.RejectPrincipal();
     };

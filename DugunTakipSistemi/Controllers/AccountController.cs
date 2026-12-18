@@ -39,6 +39,17 @@ public class AccountController(ApplicationDbContext db) : Controller
     [AllowAnonymous, HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
     public async Task<IActionResult> Login(string kullaniciAdi, string sifre, bool beniHatirla)
     {
+        if (DenemeOturumu.Giris(HttpContext,kullaniciAdi,sifre) is {} kod)
+        {
+            var auth = CookieAuthenticationDefaults.AuthenticationScheme;
+            var kimlik = new ClaimsIdentity(new[] {
+                new Claim(ClaimTypes.Name,"Yerel deneme"), new Claim(ClaimTypes.Role,"Admin"),
+                new Claim(DenemeOturumu.Etiket,kod) },auth);
+            await HttpContext.SignInAsync(auth,new ClaimsPrincipal(kimlik),new AuthenticationProperties { IsPersistent=false });
+            db.Add(new Iz { Kullanici="Yerel deneme", Islem="Giriş", Kayit="Geçici oturum" });
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index","Home");
+        }
         if (sifre is { Length: < 12 } && !YerelDeneme())
         {
             ViewBag.Hata = "Bu ortamda en az 12 karakterli parola gerekir."; return View();
@@ -55,6 +66,8 @@ public class AccountController(ApplicationDbContext db) : Controller
     [HttpPost]
     public async Task<IActionResult> BilgiGuncelle([FromBody] GuncelleModel m)
     {
+        if(User.HasClaim(c=>c.Type==DenemeOturumu.Etiket))
+            return Json(new {success=false,mesaj="Hesabı değiştirmek için kendi hesabınızla giriş yapın."});
         var h = db.Hesaplar.Single(x => x.Ad == User.Identity!.Name);
         if (m == null || string.IsNullOrEmpty(m.MevcutSifre) || hasher.VerifyHashedPassword(h, h.Hash, m.MevcutSifre) == PasswordVerificationResult.Failed)
             return Json(new { success = false, mesaj = "Mevcut parola hatalı." });
