@@ -36,6 +36,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     o.LoginPath = "/Account/Login";
     o.ExpireTimeSpan = TimeSpan.FromHours(10);
     o.Cookie.Name = "Cekim.Oturum";
+#if DEBUG
+    if (builder.Environment.IsDevelopment() && !server) o.Cookie.Name = "Cekim.YerelDeneme";
+#endif
     o.Cookie.HttpOnly = true;
     if(server) o.Cookie.SecurePolicy=CookieSecurePolicy.Always;
     o.Cookie.SameSite = SameSiteMode.Strict;

@@ -18,6 +18,17 @@ public class AccountController(ApplicationDbContext db) : Controller
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
         return View();
     }
+    private bool YerelDeneme()
+    {
+#if DEBUG
+        return HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment()
+            && string.IsNullOrWhiteSpace(HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Studyo:Domain"])
+            && HttpContext.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip);
+#else
+        return false;
+#endif
+    }
+
     public static string Stamp(Hesap h) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(h.Hash)));
     async Task Gir(Hesap h, bool remember = false)
     {
@@ -28,6 +39,10 @@ public class AccountController(ApplicationDbContext db) : Controller
     [AllowAnonymous, HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
     public async Task<IActionResult> Login(string kullaniciAdi, string sifre, bool beniHatirla)
     {
+        if (sifre is { Length: < 12 } && !YerelDeneme())
+        {
+            ViewBag.Hata = "Bu ortamda en az 12 karakterli parola gerekir."; return View();
+        }
         var h = db.Hesaplar.SingleOrDefault(x => x.Ad == kullaniciAdi && x.Aktif);
         if (h == null || string.IsNullOrEmpty(sifre) || hasher.VerifyHashedPassword(h, h.Hash, sifre) == PasswordVerificationResult.Failed)
         {

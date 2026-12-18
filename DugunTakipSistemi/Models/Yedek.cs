@@ -101,10 +101,21 @@ public sealed class Yedek(IConfiguration cfg)
         Hesap? yeni = null;
         if (!hesapVar)
         {
-            if ((!setup && !yerelBaslat) || Console.IsInputRedirected)
-                throw new InvalidOperationException("İlk yönetici için proje klasöründeki etkileşimli terminalde dotnet run -- --kur çalıştırın.");
             if (!bos && !yedeklendi) await Copy(false);
-            yeni = Gecis.Yonetici(env.ContentRootPath);
+#if DEBUG
+            if (yerelBaslat && !setup)
+            {
+                yeni = new Hesap { Ad = "admin", Rol = "Admin", Aktif = true };
+                yeni.Hash = new PasswordHasher<Hesap>().HashPassword(yeni, "1234");
+                Console.WriteLine("Yerel deneme hesabı oluşturuldu. Yayından önce Hesabım üzerinden parolayı değiştirin.");
+            }
+            else
+#endif
+            {
+                if ((!setup && !yerelBaslat) || Console.IsInputRedirected)
+                    throw new InvalidOperationException("İlk yönetici için proje klasöründeki etkileşimli terminalde dotnet run -- --kur çalıştırın.");
+                yeni = Gecis.Yonetici(env.ContentRootPath);
+            }
         }
         await using (var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
         {
