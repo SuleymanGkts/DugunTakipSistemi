@@ -1,0 +1,14 @@
+@model Musteri
+@{ViewData["Title"]="Müşteri ekstresi";List<FinansHareket> diger=ViewBag.Diger;}
+<div class="gp"><partial name="_FinansNav"/><div class="gp-head"><h2>Müşteri ekstresi</h2><button class="btn btn-outline-dark" data-print>Yazdır / PDF</button></div>
+<form class="gp-form no-print"><label>Müşteri<select name="id">@foreach(Musteri x in ViewBag.Liste){<option selected="@(Model?.Id==x.Id)" value="@x.Id">@x.AdSoyad · @x.Telefon</option>}</select></label><button class="btn btn-primary">Göster</button></form>
+@if(Model!=null){
+<h3>@Model.AdSoyad</h3>
+<div class="gp-card"><table><thead><tr><th>Çekim / işlem</th><th>Vade</th><th>Bedel</th><th>Ödenen</th><th>Kalan</th></tr></thead>
+<tbody>@foreach(var x in Model.Rezervasyonlar.OrderBy(x=>x.BaslangicTarihi)){
+<tr><td><a href="/Takip/Is/@x.Id">#@x.Id @(x.IptalZamani!=null?"· İptal":"")</a> · @x.BaslangicTarihi.ToShortDateString()</td><td>@x.Vade?.ToShortDateString()</td><td>@x.ToplamUcret.ToString("N2")</td><td>@x.AlinanKapora.ToString("N2")</td><td>@x.KalanBakiye.ToString("N2")</td></tr>
+@foreach(var y in x.Odemeler.OrderBy(o=>o.Tarih)){<tr><td colspan="5"><small>@y.Tarih.ToShortDateString() · @y.IslemTuru · @y.OdemeYontemi · @y.Tutar.ToString("N2") ₺</small></td></tr>}}
+@foreach(var f in diger){<tr><td colspan="5">@f.Aciklama · @(f.IadeRezId!=null?"İade":f.AlacakId!=null?"Tahsilat":"Kalan alacak") @f.Tutar.ToString("N2") ₺</td></tr>}
+</tbody></table></div>
+<h4>Toplam alacak @((Model.Rezervasyonlar.Sum(x=>x.KalanBakiye)+diger.Where(x=>x.Tur=="Manuel Alacak").Sum(x=>x.Tutar)).ToString("N2")) ₺</h4>
+}</div>

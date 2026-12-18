@@ -1,0 +1,25 @@
+@model List<Rezervasyon>
+@using DugunTakipSistemi.Controllers
+@{ViewData["Title"]="İş takibi";var sec=Context.Request.Query["filtre"].ToString();}
+<div class="gp">
+<div class="gp-head"><h2>İş takibi</h2><a class="btn btn-outline-secondary" href="/Rezervasyon">Çekim takvimi</a></div>
+<form class="is-ara mb-3" id="isAra">
+<input type="search" list="adlar" name="ara" aria-label="Müşteri veya telefon" placeholder="Müşteri veya telefon" value="@Context.Request.Query["ara"]">
+<datalist id="adlar">@foreach(string ad in ViewBag.Adlar){<option value="@ad"></option>}</datalist>
+<select aria-label="İş durumu" name="filtre">
+@foreach(var x in new[]{("hepsi","Tüm işler"),("acik","Açık işler"),("hafta","Yaklaşan çekimler"),("geciken","Gecikenler"),("iptal","İptaller")}.Concat(TakipController.Asamalar.Select(a=>(a=="Teslim edildi"?"teslim":a,a)))){
+<option selected="@(sec==x.Item1)" value="@x.Item1">@x.Item2</option>}</select>
+<button class="btn btn-primary">Göster</button>
+<button class="btn btn-outline-success" name="excel" value="true">Excel</button>
+<a href="/Takip">Temizle</a></form>
+<script defer src="~/js/takip.js" asp-append-version="true"></script>
+<div id="isSonuc" aria-live="polite" class="gp-card table-responsive"><table><thead><tr><th>Çekim</th><th>Müşteri</th><th>Durum</th><th>Teslim planı</th><th>Kalan</th><th></th></tr></thead><tbody>
+@foreach(var r in Model){
+<tr><td>@r.BaslangicTarihi.ToString("dd MMM yyyy · HH:mm")<small>@r.Mekan?.MekanAdi</small></td>
+<td><a href="/Takip/Is/@r.Id"><strong>@r.Musteri.AdSoyad</strong></a><small>@r.SozlesmeDetayi</small></td>
+<td><span class="gp-tag">@(r.IptalZamani!=null?"İptal":r.Asama??"Planlandı")</span>
+@if(TakipController.Gecikti(r)){<small class="text-danger">@(r.KalanBakiye>0 && (r.Vade??r.BaslangicTarihi).Date<DateTime.Today?"Ödeme gecikti ":"")@(r.FotografTeslim==null && r.FotografVade<DateTime.Today || r.AlbumTeslim==null && r.AlbumVade<DateTime.Today?"Teslim gecikti":"")</small>}</td>
+<td>@if(r.FotografVade!=null){<div>Fotoğraf · @(r.FotografTeslim!=null?"✓":r.FotografVade?.ToString("dd MMM"))</div>}@if(r.AlbumVade!=null){<div>Albüm · @(r.AlbumTeslim!=null?"✓":r.AlbumVade?.ToString("dd MMM"))</div>}</td>
+<td>@r.KalanBakiye.ToString("N2") ₺</td><td><a class="btn btn-sm btn-outline-secondary" href="/Takip/Is/@r.Id">Aç →</a></td></tr>}
+@if(Model.Count==0){<tr><td colspan="6">Bu seçimde iş yok. <a href="@Url.Action("Index","Musteriler",new{aramaParametresi=Context.Request.Query["ara"].ToString()})">Müşterilerde ara</a></td></tr>}
+</tbody></table></div></div>

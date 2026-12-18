@@ -17,10 +17,83 @@ namespace DugunTakipSistemi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("DugunTakipSistemi.Models.Belge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Bilgi")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("DosyaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Durum")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Firma")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Logo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RezId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Surum")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RezId", "Surum")
+                        .IsUnique();
+
+                    b.ToTable("Belgeler");
+                });
+
+            modelBuilder.Entity("DugunTakipSistemi.Models.Evrak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Tip")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Veri")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Evraklar");
+                });
 
             modelBuilder.Entity("DugunTakipSistemi.Models.FinansHareket", b =>
                 {
@@ -34,27 +107,91 @@ namespace DugunTakipSistemi.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("AlacakId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DosyaId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IadeRezId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kategori")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("MuhatapIsim")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("MusteriId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PersonelId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("Tarih")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("TedarikciId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Tur")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("Tutar")
+                        .IsConcurrencyToken()
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Yontem")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("IadeRezId");
 
                     b.HasIndex("MusteriId");
 
                     b.ToTable("FinansHareketler");
+                });
+
+            modelBuilder.Entity("DugunTakipSistemi.Models.Firma", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("Baslangic")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("Bitis")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Iletisim")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kapasite")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Logo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Unvan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Firmalar");
                 });
 
             modelBuilder.Entity("DugunTakipSistemi.Models.GenelNot", b =>
@@ -71,6 +208,10 @@ namespace DugunTakipSistemi.Migrations
 
                     b.Property<DateTime>("OlusturulmaTarihi")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -103,6 +244,65 @@ namespace DugunTakipSistemi.Migrations
                     b.ToTable("Giderler");
                 });
 
+            modelBuilder.Entity("DugunTakipSistemi.Models.Hesap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ad")
+                        .IsUnique();
+
+                    b.ToTable("Hesaplar");
+                });
+
+            modelBuilder.Entity("DugunTakipSistemi.Models.Iz", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Kayit")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Kullanici")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Zaman")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Izler");
+                });
+
             modelBuilder.Entity("DugunTakipSistemi.Models.Mekan", b =>
                 {
                     b.Property<int>("Id")
@@ -118,6 +318,38 @@ namespace DugunTakipSistemi.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Mekanlar", (string)null);
+                });
+
+            modelBuilder.Entity("DugunTakipSistemi.Models.MesajKaydi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("Anahtar")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Gorev")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MusteriId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Zaman")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Anahtar")
+                        .IsUnique();
+
+                    b.ToTable("Mesajlar");
                 });
 
             modelBuilder.Entity("DugunTakipSistemi.Models.Musteri", b =>
@@ -165,6 +397,10 @@ namespace DugunTakipSistemi.Migrations
                     b.Property<string>("Notlar")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
+
                     b.Property<string>("Telefon")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -193,8 +429,15 @@ namespace DugunTakipSistemi.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Referans")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("RezervasyonId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("Tarih")
                         .HasColumnType("datetime2");
@@ -223,6 +466,10 @@ namespace DugunTakipSistemi.Migrations
                     b.Property<string>("PaketAdi")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
 
                     b.Property<int>("SureSaat")
                         .HasColumnType("int");
@@ -267,13 +514,37 @@ namespace DugunTakipSistemi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AlbumTeslim")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("AlbumVade")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("AlinanKapora")
+                        .IsConcurrencyToken()
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Asama")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("BaslangicTarihi")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("BitisTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FotografTeslim")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FotografVade")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IptalNedeni")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("IptalZamani")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("KisiSayisi")
@@ -297,8 +568,14 @@ namespace DugunTakipSistemi.Migrations
                     b.Property<string>("SozlesmeDosyaYolu")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TeklifId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("ToplamUcret")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("Vade")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -308,7 +585,49 @@ namespace DugunTakipSistemi.Migrations
 
                     b.HasIndex("PaketId");
 
+                    b.HasIndex("TeklifId")
+                        .IsUnique()
+                        .HasFilter("[TeklifId] IS NOT NULL");
+
                     b.ToTable("Rezervasyonlar");
+                });
+
+            modelBuilder.Entity("DugunTakipSistemi.Models.Sayim", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Acilis")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Beklenen")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Kullanici")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Not")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Tutar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("Zaman")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Acilis")
+                        .IsUnique()
+                        .HasFilter("[Acilis] = 1");
+
+                    b.ToTable("Sayimlar");
                 });
 
             modelBuilder.Entity("DugunTakipSistemi.Models.Tedarikci", b =>
@@ -324,10 +643,15 @@ namespace DugunTakipSistemi.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("Bakiye")
+                        .IsConcurrencyToken()
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Sektor")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
 
                     b.Property<string>("Telefon")
                         .HasColumnType("nvarchar(max)");
@@ -354,6 +678,10 @@ namespace DugunTakipSistemi.Migrations
                     b.Property<string>("MusteriAdSoyad")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Silindi")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("Tarih")
                         .HasColumnType("datetime2");
@@ -383,6 +711,11 @@ namespace DugunTakipSistemi.Migrations
 
             modelBuilder.Entity("DugunTakipSistemi.Models.FinansHareket", b =>
                 {
+                    b.HasOne("DugunTakipSistemi.Models.Rezervasyon", null)
+                        .WithMany()
+                        .HasForeignKey("IadeRezId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DugunTakipSistemi.Models.Musteri", "Musteri")
                         .WithMany()
                         .HasForeignKey("MusteriId");

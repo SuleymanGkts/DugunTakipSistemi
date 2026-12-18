@@ -1,0 +1,22 @@
+@model Musteri
+@{ViewData["Title"]="Mesaj hazırla";List<MesajKaydi> gecmis=ViewBag.Gecmis;}
+<div class="gp mx-auto" style="max-width:680px">
+@if(ViewBag.Rez!=null){<a href="/Takip/Is/@ViewBag.Rez">← Çekime dön</a>}
+<h2 class="mt-3">@Model.AdSoyad</h2><p>@Model.Telefon</p>
+@if(ViewBag.Rez!=null){<div class="gp-tabs"><a href="?rez=@ViewBag.Rez">Randevu</a><a href="?rez=@ViewBag.Rez&amp;tur=odeme">Ödeme</a><a href="?rez=@ViewBag.Rez&amp;tur=teslim">Teslim</a></div>}
+<form class="gp-card" asp-action="Gonder" asp-route-id="@Model.Id" method="post">
+<input type="hidden" name="anahtar" value="@Guid.NewGuid()"><input type="hidden" name="telefon" id="no" value="@ViewBag.Telefon">
+<label class="w-100">Mesaj<textarea name="mesaj" id="metin" class="form-control mb-3" maxlength="450" rows="5" required>@ViewBag.Metin</textarea></label>
+@if(ViewBag.Telefon==null){<div class="mb-2"><button type="button" class="btn btn-outline-secondary" disabled>WhatsApp</button> <button type="button" class="btn btn-outline-secondary" disabled>SMS</button></div><p>Örnek veya geçersiz numara. Müşteri kartından geçerli bir Türkiye cep telefonu girin.</p>}
+else{
+<a class="btn btn-outline-success" target="_blank" rel="noopener noreferrer" id="wa" href="@Netgsm.Whatsapp((string)ViewBag.Telefon,(string)ViewBag.Metin)">WhatsApp’ta aç</a>
+<a class="btn btn-outline-secondary" id="sms" href="sms:+90@(ViewBag.Telefon)?body=@Uri.EscapeDataString((string)ViewBag.Metin)">Telefonda SMS aç</a>
+<p class="small mt-2">Bu bağlantılar taslak açar. Gönderimi ilgili uygulamada onaylayın.</p>
+@if(User.IsInRole("Admin")){
+@if(ViewBag.Sms!=null){<hr><label><input type="checkbox" name="onay" value="true" required> @ViewBag.Sms başlığıyla @Model.Telefon numarasına ücretli SMS gönderimini onaylıyorum.</label>
+<button class="btn btn-primary mt-2" data-confirm="Netgsm üzerinden gönderilsin mi? Uzun metinler birden fazla SMS olabilir.">SMS gönder</button>}
+else{<a href="/Yonetim#sms">Netgsm bağlantısını ayarla</a>}
+}}
+</form>
+@foreach(var x in gecmis){<p class="small">@x.Zaman.ToString("dd.MM HH:mm") · @x.Durum @x.Gorev</p>}
+</div><script src="~/js/mesaj.js" asp-append-version="true"></script>

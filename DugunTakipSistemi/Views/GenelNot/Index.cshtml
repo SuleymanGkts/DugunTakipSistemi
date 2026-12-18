@@ -39,7 +39,7 @@
                             </button>
                             <form asp-action="Sil" method="post" class="d-inline">
                                 <input type="hidden" name="id" value="@not.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Sil" onclick="return confirm('Bu notu silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Sil" data-confirm="Bu notu silmek istediğinize emin misiniz?">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
                             </form>
@@ -93,15 +93,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        $(document).ready(function () {
-            $('.edit-note-btn').click(function () {
-                var notId = $(this).data('id');
-                var mevcutIcerik = $('#note-icerik-' + notId).text();
-
-                $('#duzenleNotId').val(notId);
-                $('#duzenleNotIcerik').val(mevcutIcerik);
-            });
-        });
-    </script>
+    <script src="~/js/genel-not.js" asp-append-version="true"></script>
 }

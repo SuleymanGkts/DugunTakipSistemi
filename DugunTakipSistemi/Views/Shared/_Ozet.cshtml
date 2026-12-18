@@ -1,0 +1,29 @@
+@inject ApplicationDbContext Db
+@{
+ var today=DateTime.Today;
+ var ay=new DateTime(today.Year,today.Month,1);
+ var son=ay.AddMonths(1);var ilk=ay.AddMonths(-5);
+ var kasa=DugunTakipSistemi.Controllers.KasaDefteri.Liste(Db,ilk,son);
+ var seri=Enumerable.Range(0,6).Select(i=>ilk.AddMonths(i)).Select(m=>{
+     var toplam=DugunTakipSistemi.Controllers.KasaDefteri.Topla(kasa.Where(x=>x.Tarih>=m && x.Tarih<m.AddMonths(1)));
+     return new {Ay=m,toplam.Gelir,toplam.Gider};
+ }).ToList();
+ var max=Math.Max(1,seri.Max(x=>Math.Max(x.Gelir,x.Gider)));
+ var rez=Db.Rezervasyonlar.Where(x=>x.IptalZamani==null).Where(x=>x.BaslangicTarihi>=ay&&x.BaslangicTarihi<son).Select(x=>new{x.MekanId,x.BaslangicTarihi}).ToList();
+ var bek=Db.Belgeler.Count(b=>Db.Rezervasyonlar.Any(r=>r.Id==b.RezId && r.IptalZamani==null) && b.Durum=="İmza bekliyor"&&!Db.Belgeler.Any(x=>x.RezId==b.RezId&&x.Surum>b.Surum));
+ var due=Db.Rezervasyonlar.Where(x=>x.IptalZamani==null).Where(x=>x.ToplamUcret>x.AlinanKapora&&(x.Vade??x.BaslangicTarihi)<today.AddDays(8)).OrderBy(x=>x.Vade??x.BaslangicTarihi).Select(x=>new{x.Id,x.Musteri.AdSoyad,T=x.Vade??x.BaslangicTarihi,K=x.ToplamUcret-x.AlinanKapora}).ToList();
+}
+<section class="gp">
+<div class="gp-head"><h2>@ay.ToString("MMMM yyyy")</h2><a href="/Rezervasyon" class="btn btn-primary">Takvimi aç →</a></div>
+<div class="gp-grid">
+<div class="gp-card">Rezervasyon<strong>@rez.Count</strong></div>
+<a class="gp-card" href="/Kasa?tur=Kasa&amp;ilk=@ay.ToString("yyyy-MM-dd")&amp;son=@son.AddDays(-1).ToString("yyyy-MM-dd")">Ayın net kasa hareketi<strong>@((seri.Last().Gelir-seri.Last().Gider).ToString("N2")) ₺</strong></a>
+<a class="gp-card" href="/Sozlesme?durum=İmza%20bekliyor">İmza bekleyen<strong>@bek</strong></a></div>
+<div class="gp-grid">
+<div class="gp-card"><h5>Son 6 ay · ₺</h5><p><span style="color:#087b70">● Gelir</span> &nbsp; <span style="color:#bd5141">● Gider</span></p>
+@foreach(var a in seri){<div class="gp-bars"><b>@a.Ay.ToString("MMM")</b><div><i style="width:@((int)(100*a.Gelir/max))%"></i><i style="width:@((int)(100*a.Gider/max))%"></i></div><small>@a.Gelir.ToString("N2") / @a.Gider.ToString("N2")</small></div>}
+</div>
+<div class="gp-card"><h5>Ödeme takibi · @due.Count</h5><small>Gecikenler ve önümüzdeki 7 gün. Vade yoksa çekim tarihi esas alınır.</small>
+@foreach(var d in due){<a class="gp-due" href="/Rezervasyon?seciliRezId=@d.Id"><span class="@(d.T.Date<today?"text-danger":"")">@d.T.ToString("dd MMM")</span><span>@d.AdSoyad</span><b>@d.K.ToString("N2") ₺</b></a>}
+@if(!due.Any()){<p class="mt-3">Yaklaşan veya gecikmiş ödeme yok.</p>}</div></div>
+</section>

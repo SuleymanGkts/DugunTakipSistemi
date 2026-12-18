@@ -1,0 +1,38 @@
+@model List<DugunTakipSistemi.Controllers.Satir>
+@{
+ string tur=ViewBag.Tur;
+ ViewData["Title"]=tur=="Kasa"?"Kasa hareketleri":tur+"ler";
+ string Q(string k)=>Context.Request.Query[k].ToString();
+ DugunTakipSistemi.Controllers.KasaToplami ozet=ViewBag.Ozet;
+ bool filtreli=ViewBag.Filtreli;
+}
+<div class="gp">
+<partial name="_FinansNav"/>
+<div class="gp-head"><h2>@ViewData["Title"]</h2><div>
+@if(tur=="Kasa"){<a class="btn btn-outline-secondary" href="/Kasa/Say">Nakit sayımı</a>}
+<a class="btn btn-outline-success" href="@Url.Action("Index",new{tur,ilk=Q("ilk"),son=Q("son"),ara=Q("ara"),kategori=Q("kategori"),kanal=Q("kanal"),excel=true})">Excel</a>
+<button class="btn btn-outline-dark" data-print>PDF / Yazdır</button>
+@if(tur!="Kasa"){<a class="btn btn-primary" href="/Kasa/Kayit?tur=@tur">+ @tur ekle</a>}</div></div>
+<form method="get" class="gp-card gp-form"><input type="hidden" name="tur" value="@tur">
+<label>Ara<input name="ara" value="@Q("ara")" placeholder="Açıklama, kişi veya firma"></label>
+<label>Başlangıç<input type="date" name="ilk" value="@Q("ilk")"></label><label>Bitiş<input type="date" name="son" value="@Q("son")"></label>
+<label>Kategori<select name="kategori"><option value="">Tümü</option>@foreach(string v in ViewBag.Kategoriler){<option selected="@(v==Q("kategori"))">@v</option>}</select></label>
+<label>Ödeme kanalı<select name="kanal"><option value="">Tümü</option>@foreach(string v in ViewBag.Kanallar){<option selected="@(v==Q("kanal"))">@v</option>}</select></label>
+<button class="btn btn-dark">Filtrele</button><a href="?tur=@tur">Temizle</a></form>
+<div class="gp-head"><b>@Model.Count işlem · @(filtreli?"Filtrelenmiş kayıtlar":"Tüm dönemler") @Q("ilk") @Q("son") @Q("kanal") @Q("kategori") @Q("ara")</b>
+@if(tur=="Kasa"){
+<span>Giriş <b class="text-success">@ozet.Gelir.ToString("N2") ₺</b> · Çıkış <b class="text-danger">@ozet.Gider.ToString("N2") ₺</b></span>
+<strong>@(filtreli?"Seçimin neti":"Net kasa hareketi") @ozet.Net.ToString("N2") ₺</strong>
+}else{<strong>Toplam @((tur=="Gider"?ozet.Gider:ozet.Gelir).ToString("N2")) ₺</strong>}
+</div>
+<div class="gp-grid">@foreach(var g in Model.GroupBy(x=>x.Kanal)){<div class="gp-card">@g.Key <b>@((tur=="Gider"?g.Sum(x=>x.Tutar):DugunTakipSistemi.Controllers.KasaDefteri.Topla(g).Net).ToString("N2")) ₺</b></div>}</div>
+<div class="gp-card"><table><thead><tr><th>Tarih</th><th>Kategori</th><th>Açıklama / Muhatap</th><th>Ödeme</th><th class="text-end">Tutar</th><th>İşlemler</th></tr></thead><tbody>
+@foreach(var x in Model){
+<tr><td>@x.Tarih.ToString("dd.MM.yyyy HH:mm")</td><td><span class="gp-tag">@x.Kategori</span></td><td>@x.Aciklama<small>@x.Ad</small></td><td>@x.Kanal</td>
+<td class="text-end text-nowrap fw-bold @(x.Tur=="Gider"?"text-danger":"text-success")">@(x.Tur=="Gider"?"−":"+")@x.Tutar.ToString("N2") ₺</td>
+<td>@if(x.Dosya.HasValue){<a href="/Kasa/Dosya/@x.Dosya">Belge</a>}
+@if(x.Serbest){<a href="/Kasa/Kayit/@x.Id">Düzenle</a>}
+@if(User.IsInRole("Admin") && x.Kategori!="İade"){<button class="btn btn-sm text-danger" data-delete="@x.Id" data-payment="@(x.Odeme?"true":"false")">Sil</button>}</td></tr>
+}
+@if(Model.Count==0){<tr><td colspan="6">Bu seçimde kayıt yok. Tarih aralığını genişletin veya yeni bir kayıt ekleyin.</td></tr>}
+</tbody></table></div></div>

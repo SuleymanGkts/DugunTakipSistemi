@@ -361,3 +361,13 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local studio credentials, backups and customer files
+**/admin_auth.json
+**/wwwroot/uploads/
+**/appsettings.Production.json
+*.dpapi
+*.lic
+*.bak
+*.mdf
+*.ldf
+sms.dat

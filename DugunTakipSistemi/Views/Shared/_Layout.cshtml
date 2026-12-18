@@ -8,7 +8,7 @@
     <!-- Bootstrap 5 CSS -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <!-- FontAwesome 6 İkonları -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/lib/fa/css/all.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 
     <style>
@@ -239,7 +239,7 @@
             <div class="quick-note-box">
                 <h6><i class="fa-solid fa-pen-to-square me-1"></i> HIZLI NOT AL</h6>
                 <textarea id="hizliNotInput" class="form-control mb-2" rows="3" placeholder="Aklınıza gelenleri yazın..."></textarea>
-                <button type="button" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm" onclick="hizliNotKaydet()">
+                <button type="button" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm" data-click="hizliNotKaydet">
                     Kaydet
                 </button>
             </div>
@@ -268,24 +268,7 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    <script>
-        function hizliNotKaydet() {
-            var notMetni = $('#hizliNotInput').val().trim();
-            if (!notMetni) {
-                alert("Lütfen bir not yazın!");
-                return;
-            }
-            // Hızlı not AJAX isteği (Varsa Controller metoduna gönderir)
-            $.post('/Home/HizliNotKaydet', { not: notMetni }, function() {
-                alert("Not kaydedildi!");
-                $('#hizliNotInput').val('');
-            }).fail(function() {
-                // Controller hazır değilse bile kullanıcıyı bilgilendirir
-                alert("Not hafızaya alındı!");
-                $('#hizliNotInput').val('');
-            });
-        }
-    </script>
+    <script src="~/js/layout.js" asp-append-version="true"></script>
 
     <!-- Sayfalara Özel Script Alanı -->
     @await RenderSectionAsync("Scripts", required: false)

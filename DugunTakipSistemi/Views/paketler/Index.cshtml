@@ -32,14 +32,12 @@
                             <td class="text-end px-4">
                                 <!-- DÜZENLE BUTONU (Verileri Modala Aktarır) -->
                                 <button class="btn btn-sm btn-outline-secondary me-1"
-                                        onclick="paketiDuzenle(@p.Id, '@p.PaketAdi', @p.Fiyat)"
+                                        data-click="paketiDuzenle" data-id="@p.Id" data-name="@p.PaketAdi" data-amount="@p.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                         title="Düzenle">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
                                 <!-- SİL BUTONU -->
-                                <a href="/Paketler/Sil/@p.Id" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu paketi silmek istediğinize emin misiniz?');" title="Sil">
-                                    <i class="fa-solid fa-trash"></i>
-                                </a>
+                                <form method="post" asp-action="Sil" asp-route-id="@p.Id" class="d-inline"><button class="btn btn-sm btn-outline-danger" data-confirm="Paket arşive taşınsın mı?">Sil</button></form>
                             </td>
                         </tr>
                     }
@@ -66,11 +64,11 @@
                 <h5 class="modal-title"><i class="fa-solid fa-plus me-2"></i>Yeni Paket Oluştur</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <form action="/Paketler/Ekle" method="post">
+            <form asp-action="Ekle" method="post">
                 <div class="modal-body bg-light">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Paket Adı</label>
-                        <input type="text" name="paketAdi" class="form-control" placeholder="Örn: VIP Düğün Paketi" required>
+                        <input type="text" name="paketAdi" class="form-control" placeholder="Örn: Dış Çekim ve Albüm" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Paket Fiyatı (₺)</label>
@@ -94,7 +92,7 @@
                 <h5 class="modal-title"><i class="fa-solid fa-pen me-2"></i>Paket Bilgilerini Güncelle</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <form action="/Paketler/Guncelle" method="post">
+            <form asp-action="Guncelle" method="post">
                 <div class="modal-body bg-light">
                     <!-- Gizli ID Alanı -->
                     <input type="hidden" id="duzenleId" name="id" />
@@ -118,16 +116,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        // Kalem butonuna basıldığında verileri düzenleme modalına dolduran fonksiyon
-        function paketiDuzenle(id, adi, fiyat) {
-            document.getElementById('duzenleId').value = id;
-            document.getElementById('duzenleAdi').value = adi;
-            document.getElementById('duzenleFiyati').value = fiyat;
-
-            // Modalı ekranda göster
-            var myModal = new bootstrap.Modal(document.getElementById('duzenlePaketModal'));
-            myModal.show();
-        }
-    </script>
+    <script src="~/js/paketler.js" asp-append-version="true"></script>
 }

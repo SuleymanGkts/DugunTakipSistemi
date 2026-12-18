@@ -1,0 +1,31 @@
+@model List<Rezervasyon>
+@{
+    ViewData["Title"]="Haftalık çekimler";
+    DateTime first=ViewBag.Start;
+    string Iso(int offset)=>first.AddDays(offset).ToString("yyyy-MM-dd");
+}
+<div class="gp">
+<div class="gp-head">
+<h2>@first.ToString("dd MMM") – @first.AddDays(6).ToString("dd MMM yyyy") · @Model.Count çekim</h2>
+<div class="no-print">
+<a class="btn btn-outline-secondary" href="/Rezervasyon">Takvim</a>
+<button class="btn btn-outline-secondary" data-print>Yazdır / PDF</button>
+<a class="btn btn-primary" href="?gun=@Iso(0)&amp;excel=true">Excel indir</a>
+</div></div>
+<form class="gp-form gp-card no-print" method="get">
+<a class="btn btn-light" href="?gun=@Iso(-7)">← Önceki</a>
+<a class="btn btn-light" href="/Cikti/Hafta">Bu hafta</a>
+<a class="btn btn-light" href="?gun=@Iso(7)">Sonraki →</a>
+<input aria-label="Hafta içinden bir gün seçin" type="date" name="gun" value="@Iso(0)" required>
+<button class="btn btn-outline-secondary">Haftayı göster</button>
+</form>
+<div class="gp-card table-responsive">
+<table><thead><tr><th>Gün</th><th>Saat</th><th>Müşteri</th><th>Çekim</th><th>Yer</th><th>Not</th></tr></thead><tbody>
+@foreach(var r in Model){
+<tr><td>@r.BaslangicTarihi.ToString("dd MMM ddd")</td>
+<td>@r.BaslangicTarihi.ToString("HH:mm") – @r.BitisTarihi.ToString(r.BitisTarihi.Date==r.BaslangicTarihi.Date?"HH:mm":"dd MMM HH:mm")</td>
+<td><strong>@r.Musteri.AdSoyad</strong><br>@r.Musteri.Telefon</td>
+<td>@r.SozlesmeDetayi<br><small>@r.Paket?.PaketAdi</small></td><td>@r.Mekan?.MekanAdi</td><td>@r.Notlar</td></tr>
+}
+@if(Model.Count==0){<tr><td colspan="6">Bu hafta için çekim yok.</td></tr>}
+</tbody></table></div></div>

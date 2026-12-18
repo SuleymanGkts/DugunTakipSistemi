@@ -15,8 +15,8 @@ namespace DugunTakipSistemi.Controllers
         public int? RezervasyonId { get; set; }
         public int? MusteriId { get; set; }
 
-        public string AnaAdSoyad { get; set; }
-        public string AnaTelefon { get; set; }
+        public string AnaAdSoyad { get; set; } = string.Empty;
+        public string AnaTelefon { get; set; } = string.Empty;
         public string? Email { get; set; }
         public string? Adres { get; set; }
 
@@ -36,8 +36,13 @@ namespace DugunTakipSistemi.Controllers
         public string? MekanAdi { get; set; }
         public int? PaketId { get; set; }
         public decimal PaketFiyati { get; set; }
+        public string? Surum {get;set;}
+        public decimal? OncekiTahsilat { get; set; }
         public decimal Kapora { get; set; }
+        public string KaporaKanali { get; set; } = "Nakit";
         public string? Notlar { get; set; }
+        public int? TeklifId { get; set; }
+        public DateTime? Vade { get; set; }
         public string? IslemTuru { get; set; }
     }
 
@@ -59,13 +64,14 @@ namespace DugunTakipSistemi.Controllers
             bool damatVar = !string.IsNullOrWhiteSpace(m.DamatAdSoyad);
 
             if (gelinVar && damatVar) return $"{m.GelinAdSoyad} & {m.DamatAdSoyad}";
-            if (gelinVar) return m.GelinAdSoyad;
-            if (damatVar) return m.DamatAdSoyad;
+            if (!string.IsNullOrWhiteSpace(m.GelinAdSoyad)) return m.GelinAdSoyad;
+            if (!string.IsNullOrWhiteSpace(m.DamatAdSoyad)) return m.DamatAdSoyad;
             return !string.IsNullOrWhiteSpace(m.AdSoyad) ? m.AdSoyad : "İsimsiz Kayıt";
         }
 
         public IActionResult Index(int? seciliRezId)
         {
+            ViewBag.Musteriler = _context.Musteriler.AsNoTracking().OrderBy(m => m.AdSoyad).Select(m => new { m.Id, m.AdSoyad, m.Telefon }).ToList();
             ViewBag.Paketler = _context.Paketler.ToList();
             ViewBag.Mekanlar = _context.Mekanlar.ToList();
             ViewBag.SeciliRezId = seciliRezId;
@@ -75,7 +81,7 @@ namespace DugunTakipSistemi.Controllers
         [HttpPost]
         public IActionResult Kaydet([FromBody] RezervasyonDTO veri)
         {
-            if (veri == null) return Json(new { success = false, mesaj = "Sisteme veri ulaşmadı." });
+            if (!ModelState.IsValid || veri == null || decimal.Round(veri.Kapora, 2) != veri.Kapora || decimal.Round(veri.PaketFiyati, 2) != veri.PaketFiyati) return Json(new { success = false, mesaj = "Sisteme veri ulaşmadı." });
 
             if (!string.IsNullOrWhiteSpace(veri.GelinTC) && veri.GelinTC.Trim().Length != 11)
                 return Json(new { success = false, mesaj = "Gelin T.C. Kimlik Numarası 11 haneli olmalıdır!" });
@@ -85,11 +91,25 @@ namespace DugunTakipSistemi.Controllers
 
             try
             {
-                if (veri.Bitis <= veri.Baslangic)
-                {
-                    veri.Bitis = veri.Baslangic.AddHours(4);
-                }
+                if (veri.Bitis <= veri.Baslangic) return Json(new { success = false, mesaj = "Bitiş başlangıçtan sonra olmalı." });
 
+                if (veri.Baslangic == default || string.IsNullOrWhiteSpace(veri.AnaAdSoyad) || string.IsNullOrWhiteSpace(veri.AnaTelefon) || string.IsNullOrWhiteSpace(veri.MekanAdi) || veri.Kapora < 0 || veri.Kapora > veri.PaketFiyati)
+                    return Json(new { success = false, mesaj = "İsim, telefon, tarih, çekim yeri ve ödeme bilgilerini kontrol edin." });
+                using var tx = _context.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+                if (veri.RezervasyonId>0 && _context.Rezervasyonlar.Any(x=>x.Id==veri.RezervasyonId &&
+                    (x.IptalZamani!=null || x.FotografVade<veri.Baslangic.Date || x.AlbumVade<veri.Baslangic.Date ||
+                    ((x.Asama!=null && x.Asama!="Planlandı") && x.BaslangicTarihi!=veri.Baslangic))))
+                    return Json(new {success=false,mesaj="İptal, teslim tarihi veya çekim aşamasını kontrol edin."});
+                if (veri.Baslangic < DateTime.Now &&
+                    !_context.Rezervasyonlar.Any(r => r.Id == veri.RezervasyonId && r.BaslangicTarihi == veri.Baslangic && r.BitisTarihi == veri.Bitis))
+                    return Json(new { success = false, mesaj = "Geçmiş bir saate çekim eklenemez veya taşınamaz." });
+                if (veri.PaketId > 0 && !_context.Paketler.Any(p => p.Id == veri.PaketId))
+                    return Json(new { success = false, mesaj = "Paket bulunamadı." });
+                if (veri.RezervasyonId > 0 && _context.Rezervasyonlar.Any(r => r.Id == veri.RezervasyonId &&
+                    r.Personeller.Any(p => p.Rezervasyonlar.Any(x => x.IptalZamani==null && x.Id != r.Id && x.BaslangicTarihi < veri.Bitis && x.BitisTarihi > veri.Baslangic))))
+                    return Json(new { success = false, mesaj = "Atanan personelin bu saatte başka bir çekimi var." });
+                if (veri.TeklifId is int teklif && (!_context.Teklifler.Any(t => t.Id == teklif) || _context.Rezervasyonlar.Any(r => r.TeklifId == teklif)))
+                    return Json(new { success = false, mesaj = "Teklif bulunamadı veya daha önce rezervasyona dönüştürüldü." });
                 string girilenMekanAdi = string.IsNullOrWhiteSpace(veri.MekanAdi) ? "Belirtilmedi" : veri.MekanAdi.Trim();
                 var mevcutMekan = _context.Mekanlar.FirstOrDefault(m => m.MekanAdi.ToLower() == girilenMekanAdi.ToLower());
                 if (mevcutMekan == null)
@@ -100,7 +120,9 @@ namespace DugunTakipSistemi.Controllers
                 }
                 veri.MekanId = mevcutMekan.Id;
 
-                Musteri musteri = null;
+                if (_context.Rezervasyonlar.Any(r => r.IptalZamani==null && r.MekanId == veri.MekanId && r.Id != (veri.RezervasyonId ?? 0) && r.BaslangicTarihi < veri.Bitis && r.BitisTarihi > veri.Baslangic))
+                    return Json(new { success = false, mesaj = "Bu çekim yeri seçilen saatlerde dolu." });
+                Musteri? musteri = null;
 
                 if (veri.RezervasyonId.HasValue && veri.RezervasyonId > 0)
                 {
@@ -113,12 +135,14 @@ namespace DugunTakipSistemi.Controllers
                 else if (veri.MusteriId.HasValue && veri.MusteriId > 0)
                 {
                     musteri = _context.Musteriler.Find(veri.MusteriId.Value);
+                    if (musteri == null) return Json(new { success = false, mesaj = "Müşteri bulunamadı." });
                 }
 
                 if (musteri != null)
                 {
                     musteri.AdSoyad = veri.AnaAdSoyad;
                     musteri.Telefon = veri.AnaTelefon;
+                    if (veri.Adres != null) musteri.Adres = veri.Adres;
                     musteri.Email = veri.Email; // GÜNCELLENDİ: E-posta doğrudan güncelleniyor
                     musteri.GelinAdSoyad = veri.GelinAd;
                     musteri.DamatAdSoyad = veri.DamatAd;
@@ -151,14 +175,24 @@ namespace DugunTakipSistemi.Controllers
                     _context.SaveChanges();
                 }
 
-                Rezervasyon rezervasyon;
+                Rezervasyon? rezervasyon;
 
                 if (veri.RezervasyonId.HasValue && veri.RezervasyonId > 0)
                 {
                     rezervasyon = _context.Rezervasyonlar.Include(r => r.Odemeler).FirstOrDefault(r => r.Id == veri.RezervasyonId);
                     if (rezervasyon == null) return Json(new { success = false, mesaj = "Rezervasyon bulunamadı!" });
 
+                    if (veri.Surum!=KayitSurumu.Kod(rezervasyon))
+                        return Json(new {success=false,mesaj="Çekim başka bir oturumda güncellendi. Kaydı yeniden açın."});
+                    var iade=_context.FinansHareketler.Where(f=>f.IadeRezId==rezervasyon.Id).Sum(f=>f.Tutar);
+                    if (iade>0 && veri.OncekiTahsilat!=rezervasyon.AlinanKapora)
+                        return Json(new {success=false,mesaj="İade sonrası tahsilat değişti. Çekimi yeniden açın."});
+                    if (rezervasyon.AlinanKapora+iade != rezervasyon.Odemeler.Sum(o=>o.Tutar))
+                        return Json(new {success=false, mesaj="Ödeme geçmişiyle tahsilat toplamı uyuşmuyor."});
+                    if (veri.Kapora < rezervasyon.AlinanKapora) return Json(new { success = false, mesaj = "Para iadesi için İş takibi ekranından çekimi açın." });
                     rezervasyon.BaslangicTarihi = veri.Baslangic;
+                    rezervasyon.SozlesmeDetayi = veri.IslemTuru?.Trim();
+                    rezervasyon.Vade = veri.Vade;
                     rezervasyon.BitisTarihi = veri.Bitis;
                     rezervasyon.MekanId = veri.MekanId;
                     rezervasyon.PaketId = (veri.PaketId.HasValue && veri.PaketId > 0) ? veri.PaketId : null;
@@ -168,7 +202,7 @@ namespace DugunTakipSistemi.Controllers
                     if (veri.Kapora > rezervasyon.AlinanKapora)
                     {
                         decimal fark = veri.Kapora - rezervasyon.AlinanKapora;
-                        _context.Odemeler.Add(new Odeme { RezervasyonId = rezervasyon.Id, Tutar = fark, IslemTuru = "Ara Ödeme / Kapora İlavesi", OdemeYontemi = "Nakit", Tarih = DateTime.Now });
+                        _context.Odemeler.Add(new Odeme { RezervasyonId = rezervasyon.Id, Tutar = fark, IslemTuru = "Ara Ödeme / Kapora İlavesi", OdemeYontemi = KasaDefteri.Kanal(veri.KaporaKanali), Tarih = DateTime.Now });
                         rezervasyon.AlinanKapora = veri.Kapora;
                     }
                 }
@@ -177,6 +211,9 @@ namespace DugunTakipSistemi.Controllers
                     rezervasyon = new Rezervasyon
                     {
                         MusteriId = musteri.Id,
+                        TeklifId = veri.TeklifId,
+                        Vade = veri.Vade,
+                        SozlesmeDetayi = veri.IslemTuru?.Trim(),
                         BaslangicTarihi = veri.Baslangic,
                         BitisTarihi = veri.Bitis,
                         ToplamUcret = veri.PaketFiyati,
@@ -190,16 +227,17 @@ namespace DugunTakipSistemi.Controllers
 
                     if (veri.Kapora > 0)
                     {
-                        _context.Odemeler.Add(new Odeme { RezervasyonId = rezervasyon.Id, Tutar = veri.Kapora, IslemTuru = "İlk Kapora", OdemeYontemi = "Nakit", Tarih = DateTime.Now });
+                        _context.Odemeler.Add(new Odeme { RezervasyonId = rezervasyon.Id, Tutar = veri.Kapora, IslemTuru = "İlk Kapora", OdemeYontemi = KasaDefteri.Kanal(veri.KaporaKanali), Tarih = DateTime.Now });
                     }
                 }
 
                 _context.SaveChanges();
+                tx.Commit();
                 return Json(new { success = true, mesaj = "Kayıt Başarılı!", rezId = rezervasyon.Id });
             }
-            catch (Exception ex)
+            catch (DbUpdateException)
             {
-                return Json(new { success = false, mesaj = "HATA DETAYI: " + (ex.InnerException != null ? ex.InnerException.Message : ex.Message) });
+                return Json(new { success = false, mesaj = "Kayıt kaydedilemedi. Sayfayı yenileyip tekrar deneyin." });
             }
         }
 
@@ -207,21 +245,21 @@ namespace DugunTakipSistemi.Controllers
         public IActionResult NotGuncelle(int id, string not)
         {
             var r = _context.Rezervasyonlar.Find(id);
-            if (r != null) { r.Notlar = not; _context.SaveChanges(); return Json(new { success = true }); }
+            if (r != null && r.IptalZamani==null) { r.Notlar = not; _context.SaveChanges(); return Json(new { success = true }); }
             return Json(new { success = false });
         }
 
         [HttpGet]
-        public IActionResult GetRezervasyonlar()
+        public IActionResult GetRezervasyonlar(DateTime? start, DateTime? end)
         {
-            var rezervasyonlar = _context.Rezervasyonlar
+            var rezervasyonlar = _context.Rezervasyonlar.AsNoTracking().Where(x=>x.IptalZamani==null)
+                .Where(x => (start == null || x.BitisTarihi > start) && (end == null || x.BaslangicTarihi < end))
                 .Include(r => r.Musteri)
                 .Include(r => r.Mekan)
-                .Include(r => r.Paket)
-                .Include(r => r.Odemeler)
                 .ToList();
 
-            var liste = rezervasyonlar.Select(r => {
+            var liste = rezervasyonlar.Select(r =>
+            {
                 var bitis = r.BitisTarihi <= r.BaslangicTarihi ? r.BaslangicTarihi.AddHours(4) : r.BitisTarihi;
                 return new
                 {
@@ -233,14 +271,8 @@ namespace DugunTakipSistemi.Controllers
                     {
                         islemTuru = r.SozlesmeDetayi ?? "Çekim",
                         mekan = r.Mekan != null ? r.Mekan.MekanAdi : "Belirtilmedi",
-                        paket = r.Paket != null ? r.Paket.PaketAdi : "",
                         toplam = r.ToplamUcret,
-                        kapora = r.AlinanKapora,
-                        kalan = r.ToplamUcret - r.AlinanKapora,
-                        anaAd = r.Musteri?.AdSoyad,
-                        telefon = r.Musteri?.Telefon,
-                        email = r.Musteri?.Email,
-                        notlar = r.Notlar
+                        kalan = r.ToplamUcret - r.AlinanKapora
                     }
                 };
             }).ToList();
@@ -251,7 +283,7 @@ namespace DugunTakipSistemi.Controllers
         [HttpGet]
         public IActionResult GetRezervasyonDetay(int id)
         {
-            var r = _context.Rezervasyonlar
+            var r = _context.Rezervasyonlar.Where(x=>x.IptalZamani==null)
                 .Include(x => x.Musteri)
                 .Include(x => x.Mekan)
                 .Include(x => x.Paket)
@@ -269,12 +301,14 @@ namespace DugunTakipSistemi.Controllers
                 data = new
                 {
                     id = r.Id,
+                    surum = KayitSurumu.Kod(r),
                     musteriId = r.MusteriId,
                     baslangic = r.BaslangicTarihi.ToString("yyyy-MM-ddTHH:mm"),
                     bitis = bitis.ToString("yyyy-MM-ddTHH:mm"),
                     tarihFormatli = r.BaslangicTarihi.ToString("dd MMMM yyyy dddd"),
                     saatFormatli = $"{r.BaslangicTarihi:HH:mm} - {bitis:HH:mm}",
                     islemTuru = r.SozlesmeDetayi,
+                    vade = r.Vade?.ToString("yyyy-MM-dd"),
                     mekanId = r.MekanId,
                     mekanAd = r.Mekan != null ? r.Mekan.MekanAdi : "-",
                     paketId = r.PaketId,
@@ -296,7 +330,10 @@ namespace DugunTakipSistemi.Controllers
                     damatAdres = r.Musteri?.DamatAdres,
                     sozlesmeDosya = r.SozlesmeDosyaYolu,
 
-                    odemeler = r.Odemeler?.OrderByDescending(o => o.Tarih).Select(o => new { tarih = o.Tarih.ToString("dd.MM.yyyy HH:mm"), tutar = o.Tutar, tur = o.IslemTuru, yontem = o.OdemeYontemi }).ToList(),
+                    odemeler = r.Odemeler.Select(o=>new {o.Tarih,o.Tutar,tur=o.IslemTuru,yontem=o.OdemeYontemi})
+                        .Concat(_context.FinansHareketler.Where(f=>f.IadeRezId==id).ToList()
+                            .Select(f=>new {f.Tarih,Tutar=-f.Tutar,tur="İade",yontem=f.Yontem??""}))
+                        .OrderByDescending(o=>o.Tarih).Select(o=>new {tarih=o.Tarih.ToString("dd.MM.yyyy HH:mm"),tutar=o.Tutar,o.tur,o.yontem}).ToList(),
                     personeller = r.Personeller?.Select(p => new { id = p.Id, adSoyad = p.AdSoyad, gorev = p.Gorevi, ucret = p.GunlukUcret, telefon = p.Telefon }).ToList()
                 }
             });
@@ -306,6 +343,7 @@ namespace DugunTakipSistemi.Controllers
         public IActionResult TahsilatYap(int rezervasyonId, decimal tutar, string yontem, string aciklama)
         {
             var rez = _context.Rezervasyonlar.Find(rezervasyonId);
+            if (decimal.Round(tutar,2)!=tutar || rez != null && tutar > rez.KalanBakiye) return Json(new { success = false, mesaj = "Tutar kalan bakiyeyi aşıyor." });
             if (rez != null && tutar > 0)
             {
                 rez.AlinanKapora += tutar;
@@ -320,38 +358,24 @@ namespace DugunTakipSistemi.Controllers
 
         // --- PERSONEL İŞLEMLERİ ---
         [HttpGet] public IActionResult GetPersoneller() { return Json(_context.Personeller.Select(p => new { id = p.Id, adSoyad = p.AdSoyad, gorev = p.Gorevi, ucret = p.GunlukUcret }).ToList()); }
-        [HttpPost] public IActionResult PersonelEkle([FromBody] Personel per) { if (!string.IsNullOrEmpty(per.AdSoyad) && !string.IsNullOrEmpty(per.Gorevi)) { _context.Personeller.Add(per); _context.SaveChanges(); return Json(new { success = true }); } return Json(new { success = false, mesaj = "Ad ve Görev alanları zorunludur!" }); }
-        [HttpPost] public IActionResult PersonelAta(int rezervasyonId, int personelId) { var rez = _context.Rezervasyonlar.Include(r => r.Personeller).FirstOrDefault(r => r.Id == rezervasyonId); var per = _context.Personeller.Find(personelId); if (rez != null && per != null) { if (!rez.Personeller.Any(p => p.Id == personelId)) { rez.Personeller.Add(per); _context.SaveChanges(); return Json(new { success = true }); } return Json(new { success = false, mesaj = "Bu personel zaten atanmış!" }); } return Json(new { success = false, mesaj = "Kayıt bulunamadı!" }); }
-        [HttpPost] public IActionResult PersonelCikar(int rezervasyonId, int personelId) { var rez = _context.Rezervasyonlar.Include(r => r.Personeller).FirstOrDefault(r => r.Id == rezervasyonId); if (rez != null) { var per = rez.Personeller.FirstOrDefault(p => p.Id == personelId); if (per != null) { rez.Personeller.Remove(per); _context.SaveChanges(); return Json(new { success = true }); } } return Json(new { success = false }); }
+        [HttpPost] public IActionResult PersonelEkle([FromBody] Personel per) { if (per != null && !string.IsNullOrWhiteSpace(per.AdSoyad) && !string.IsNullOrWhiteSpace(per.Gorevi) && per.GunlukUcret>=0) { _context.Personeller.Add(new Personel {AdSoyad=per.AdSoyad.Trim(),Gorevi=per.Gorevi.Trim(),Telefon=per.Telefon,GunlukUcret=per.GunlukUcret}); _context.SaveChanges(); return Json(new { success = true }); } return Json(new { success = false, mesaj = "Ad ve Görev alanları zorunludur!" }); }
+        [HttpPost] public IActionResult PersonelAta(int rezervasyonId, int personelId) { using var tx = _context.Database.BeginTransaction(System.Data.IsolationLevel.Serializable); var rez = _context.Rezervasyonlar.Include(r => r.Personeller).FirstOrDefault(r => r.Id == rezervasyonId && r.IptalZamani==null); var per = _context.Personeller.Find(personelId); if (rez != null && per != null) { if (!rez.Personeller.Any(p => p.Id == personelId)) { if (_context.Rezervasyonlar.Any(x=>x.IptalZamani==null && x.Personeller.Any(p=>p.Id==personelId) && x.BaslangicTarihi < rez.BitisTarihi && x.BitisTarihi > rez.BaslangicTarihi)) return Json(new { success=false, mesaj="Personelin bu saatte çekimi var." }); rez.Personeller.Add(per); _context.SaveChanges(); tx.Commit(); return Json(new { success = true }); } return Json(new { success = false, mesaj = "Bu personel zaten atanmış!" }); } return Json(new { success = false, mesaj = "Kayıt bulunamadı!" }); }
+        [HttpPost] public IActionResult PersonelCikar(int rezervasyonId, int personelId) { var rez = _context.Rezervasyonlar.Include(r => r.Personeller).FirstOrDefault(r => r.Id == rezervasyonId && r.IptalZamani==null); if (rez != null) { var per = rez.Personeller.FirstOrDefault(p => p.Id == personelId); if (per != null) { if (_context.FinansHareketler.Any(f => f.PersonelId == personelId)) return Json(new { success = false, mesaj = "Ödemeli görevi Personel ekranından yönetin." }); rez.Personeller.Remove(per); _context.SaveChanges(); return Json(new { success = true }); } } return Json(new { success = false }); }
 
         // --- SÖZLEŞME YAZDIR VE YÜKLE ---
         [HttpGet]
-        public IActionResult SozlesmeYazdir(int id)
+        public IActionResult SozlesmeYazdir(int id) => RedirectToAction("Index", "Sozlesme", new { rez = id });
+        [HttpGet]
+        public IActionResult MusteriBilgi(int id)
         {
-            var rez = _context.Rezervasyonlar.Include(x => x.Musteri).Include(x => x.Mekan).Include(x => x.Paket).FirstOrDefault(x => x.Id == id);
-            if (rez == null) return NotFound("Bulunamadı");
-            return View(rez);
+            var m = _context.Musteriler.AsNoTracking().SingleOrDefault(x => x.Id == id);
+            return m == null ? NotFound() : Json(new { m.AdSoyad, m.Telefon, m.Adres, m.Email, m.GelinAdSoyad, m.DamatAdSoyad, m.GelinTelefon, m.DamatTelefon, m.GelinAdres, m.DamatAdres, m.GelinTC, m.DamatTC });
         }
-
-        [HttpPost]
-        public async Task<IActionResult> SozlesmeYukle(int id, IFormFile dosya)
+        [HttpGet]
+        public IActionResult TeklifBilgi(int id)
         {
-            var rez = await _context.Rezervasyonlar.FindAsync(id);
-            if (rez == null || dosya == null || dosya.Length == 0) return Json(new { success = false, mesaj = "Geçersiz dosya." });
-
-            var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "sozlesmeler");
-            if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
-
-            var fileExtension = Path.GetExtension(dosya.FileName);
-            var uniqueFileName = $"sozlesme_{id}_{DateTime.Now.Ticks}{fileExtension}";
-            var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create)) { await dosya.CopyToAsync(stream); }
-
-            rez.SozlesmeDosyaYolu = $"/uploads/sozlesmeler/{uniqueFileName}";
-            await _context.SaveChangesAsync();
-
-            return Json(new { success = true });
+            var t = _context.Teklifler.Find(id);
+            return t == null ? NotFound() : Json(new { t.MusteriAdSoyad, t.Telefon, t.Fiyat, t.Aciklama });
         }
     }
 }

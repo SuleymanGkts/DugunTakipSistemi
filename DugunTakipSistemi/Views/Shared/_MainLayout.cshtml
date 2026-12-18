@@ -1,11 +1,14 @@
-﻿<!DOCTYPE html>
+﻿@inject ApplicationDbContext Store
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Anti
+@{var brand=Store.Firmalar.FirstOrDefault()??new Firma();}
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Gökçe Prime</title>
+    <title>@ViewData["Title"] · @brand.Unvan</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/lib/fa/css/all.min.css" />
 
     <style>
         :root {
@@ -264,66 +267,54 @@
             border-radius: 3px;
         }
     </style>
+<link rel="stylesheet" href="~/css/panel.css" asp-append-version="true"/>
+<meta name="csrf" content="@Anti.GetAndStoreTokens(Context).RequestToken">
+<link rel="manifest" href="/studyo.webmanifest">
+<link rel="apple-touch-icon" href="/studyo-192.png">
+<meta name="theme-color" content="#103441">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="~/css/mobil.css" asp-append-version="true">
+<script defer src="/js/mobil.js" asp-append-version="true"></script>
+<meta name="sayfa-yontemi" content="@Context.Request.Method">
+<meta name="canli-kod" content="@Context.Items["CanliKod"]">
+<script src="~/js/canli.js" asp-append-version="true" defer></script>
 </head>
 <body>
 
+    <button type="button" id="menuPerde" aria-label="Menüyü kapat" hidden></button>
     <aside id="sidebar">
         <div class="sidebar-header">
-            <h3 class="brand-text">Gökçe Prime</h3>
+            @if(brand.Logo!=null){<img class="brand-text" style="height:32px;max-width:55px;object-fit:contain" src="@brand.Logo" alt="">}<h3 class="brand-text">@brand.Unvan</h3>
             <button id="toggleSidebar" class="toggle-btn" title="Menüyü Daralt/Genişlet">
                 <i class="fa-solid fa-bars"></i>
             </button>
         </div>
 
-        <ul class="sidebar-menu">
-            <li>
-                <a href="/Home/Index">
-                    <i class="fa-solid fa-chart-pie"></i>
-                    <span class="menu-text">Gösterge Paneli</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Rezervasyon/Index">
-                    <i class="fa-regular fa-calendar-days"></i>
-                    <span class="menu-text">Takvim & Rezervasyon</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Musteriler/Index">
-                    <i class="fa-solid fa-users"></i>
-                    <span class="menu-text">Müşteriler</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Finans/Index">
-                    <i class="fa-solid fa-wallet"></i>
-                    <span class="menu-text">Finans Paneli</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Paketler/Index">
-                    <i class="fa-solid fa-box-open"></i>
-                    <span class="menu-text">Paketler</span>
-                </a>
-            </li>
-            <li>
-                <a href="/Teklifler/Index">
-                    <i class="fa-solid fa-handshake"></i>
-                    <span class="menu-text">Fiyat Teklifleri</span>
-                </a>
-            </li>
-            <li>
-                <a href="/GenelNot/Index">
-                    <i class="fa-solid fa-sticky-note"></i>
-                    <span class="menu-text">Notlar</span>
-                </a>
-            </li>
-        </ul>
+        <ul class="sidebar-menu"><li><a href="/Home" title="Gösterge paneli"><i class="fa-solid fa-chart-pie"></i><span class="menu-text">Gösterge paneli</span></a></li>
+<li class="gp-sub">Operasyon</li>
+<li><a href="/Takip" title="İş takibi"><i class="fa-solid fa-list-check"></i><span class="menu-text">İş takibi</span></a></li>
+<li><a href="/Rezervasyon" title="Takvim ve rezervasyon"><i class="fa-solid fa-calendar-days"></i><span class="menu-text">Takvim ve rezervasyon</span></a></li>
+<li><a href="/Musteriler" title="Müşteriler"><i class="fa-solid fa-users"></i><span class="menu-text">Müşteriler</span></a></li>
+<li><a href="/Teklifler" title="Teklifler"><i class="fa-solid fa-handshake"></i><span class="menu-text">Teklifler</span></a></li>
+<li><a href="/Sozlesme" title="Sözleşmeler"><i class="fa-solid fa-file-signature"></i><span class="menu-text">Sözleşmeler</span></a></li>
+<li><a href="/Paketler" title="Paketler"><i class="fa-solid fa-box-open"></i><span class="menu-text">Paketler</span></a></li>
+<li class="gp-sub">Finans</li>
+<li><a href="/Finans" title="Finans paneli"><i class="fa-solid fa-wallet"></i><span class="menu-text">Finans paneli</span></a></li>
+<li><a href="/Kasa?tur=Gelir" title="Gelirler"><i class="fa-solid fa-arrow-trend-up"></i><span class="menu-text">Gelirler</span></a></li>
+<li><a href="/Kasa?tur=Gider" title="Giderler"><i class="fa-solid fa-arrow-trend-down"></i><span class="menu-text">Giderler</span></a></li>
+<li><a href="/Kasa?tur=Kasa" title="Kasa"><i class="fa-solid fa-cash-register"></i><span class="menu-text">Kasa</span></a></li>
+<li class="gp-sub">Yönetim</li>
+<li><a href="/Panel/Personel" title="Personel"><i class="fa-solid fa-user-group"></i><span class="menu-text">Personel</span></a></li>
+<li><a href="/Panel/Rapor" title="Raporlar"><i class="fa-solid fa-chart-column"></i><span class="menu-text">Raporlar</span></a></li>
+<li><a href="/GenelNot" title="Notlar"><i class="fa-solid fa-note-sticky"></i><span class="menu-text">Notlar</span></a></li>
+@if(User.IsInRole("Admin")){<li><a href="/Yonetim" title="Firma ayarları"><i class="fa-solid fa-sliders"></i><span class="menu-text">Firma ayarları</span></a></li>
+<li><a href="/Yonetim/Gecmis" title="İşlem geçmişi"><i class="fa-solid fa-clock-rotate-left"></i><span class="menu-text">İşlem geçmişi</span></a></li>
+}</ul>
 
         <div class="quick-notes-container">
             <div class="quick-note-title"><i class="fa-solid fa-pen-to-square"></i> Hızlı Not Al</div>
             <textarea id="quickNoteInput" placeholder="Aklınıza gelenleri yazın..."></textarea>
-            <button class="btn-save-note" onclick="saveQuickNote()">Kaydet</button>
+            <button class="btn-save-note" data-click="saveQuickNote">Kaydet</button>
         </div>
 
         <div class="resizer" id="resizer"></div>
@@ -331,23 +322,27 @@
 
     <div class="main-content">
         <header class="topbar">
+            <button type="button" id="mobilMenu" aria-controls="sidebar" aria-label="Menüyü aç" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
             <h5 class="m-0 text-muted fw-bold">@ViewData["Title"]</h5>
 
             <!-- SAĞ ÜST: GÖKÇE PRIME AYARLAR VE ÇIKIŞ BUTONU -->
             <div class="ms-auto d-flex align-items-center gap-2">
                 <button type="button" class="btn-settings" data-bs-toggle="modal" data-bs-target="#hesapAyarModal" title="Kullanıcı Adı ve Şifre Değiştir">
                     <i class="fa-solid fa-gear text-primary"></i>
-                    <span>Gökçe Prime Ayarlar</span>
+                    <span>Hesabım</span>
                 </button>
-                <a href="/Account/Logout" class="btn-logout" title="Oturumu Kapat">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    <span>Çıkış Yap</span>
-                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn-logout" type="submit">Çıkış</button></form>
             </div>
         </header>
 
         <div class="content-wrapper">
-            @RenderBody()
+            <div id="canliUyari" class="no-print" role="status" hidden><span></span>
+                <button type="button" class="btn btn-light btn-sm">Yenile</button>
+            </div>
+            @if(TempData["Bilgi"] is string bilgi){<div class="alert alert-info no-print">@bilgi</div>}
+@if(User.IsInRole("Okuyucu")||!Lisans.Aktif){<div class="alert alert-warning" id="saltOkunur">Salt okunur erişim. @if(User.IsInRole("Admin")){<a href="/Yonetim">Lisansı etkinleştir</a>}</div>}
+@if(User.IsInRole("Admin") && Harici.Bilgi.StartsWith("Harici yedek bekliyor")){<a href="/Yonetim" class="text-danger small no-print">@Harici.Bilgi</a>}
+@RenderBody()
         </div>
     </div>
 
@@ -384,7 +379,7 @@
                 </div>
                 <div class="modal-footer bg-light border-0">
                     <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">İptal</button>
-                    <button type="button" class="btn btn-primary fw-bold px-4" onclick="hesapBilgileriniKaydet()">
+                    <button type="button" class="btn btn-primary fw-bold px-4" data-click="hesapBilgileriniKaydet">
                         <i class="fa-solid fa-check me-1"></i> Kaydet
                     </button>
                 </div>
@@ -395,132 +390,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const sidebar = document.getElementById('sidebar');
-            const resizer = document.getElementById('resizer');
-            const toggleBtn = document.getElementById('toggleSidebar');
-            let isResizing = false;
-
-            toggleBtn.addEventListener('click', function () {
-                sidebar.classList.toggle('collapsed');
-
-                if (!sidebar.classList.contains('collapsed')) {
-                    let savedWidth = localStorage.getItem('sidebarWidth') || '260px';
-                    sidebar.style.setProperty('--sidebar-width', savedWidth);
-                }
-            });
-
-            resizer.addEventListener('mousedown', function (e) {
-                if(sidebar.classList.contains('collapsed')) return;
-
-                isResizing = true;
-                resizer.classList.add('resizing');
-                document.body.style.cursor = 'col-resize';
-                e.preventDefault();
-            });
-
-            document.addEventListener('mousemove', function (e) {
-                if (!isResizing) return;
-
-                let newWidth = e.clientX;
-                if (newWidth < 150) newWidth = 150;
-                if (newWidth > 500) newWidth = 500;
-
-                sidebar.style.setProperty('--sidebar-width', newWidth + 'px');
-            });
-
-            document.addEventListener('mouseup', function () {
-                if (isResizing) {
-                    isResizing = false;
-                    resizer.classList.remove('resizing');
-                    document.body.style.cursor = 'default';
-
-                    localStorage.setItem('sidebarWidth', sidebar.style.getPropertyValue('--sidebar-width'));
-                }
-            });
-
-            let savedWidth = localStorage.getItem('sidebarWidth');
-            if(savedWidth && !sidebar.classList.contains('collapsed')) {
-                sidebar.style.setProperty('--sidebar-width', savedWidth);
-            }
-        });
-
-        function hesapBilgileriniKaydet() {
-            var mevcut = $('#ayarMevcutSifre').val().trim();
-            var yeniKadi = $('#ayarYeniKullaniciAdi').val().trim();
-            var yeniSifre = $('#ayarYeniSifre').val().trim();
-            var yeniTekrar = $('#ayarYeniSifreTekrar').val().trim();
-
-            if(!mevcut) {
-                alert('Lütfen mevcut şifrenizi giriniz!');
-                return;
-            }
-            if(!yeniKadi || !yeniSifre) {
-                alert('Yeni kullanıcı adı ve şifre boş bırakılamaz!');
-                return;
-            }
-            if(yeniSifre !== yeniTekrar) {
-                alert('Yeni şifreler birbiriyle uyuşmuyor!');
-                return;
-            }
-
-            var gonderilecekVeri = {
-                MevcutSifre: mevcut,
-                YeniKullaniciAdi: yeniKadi,
-                YeniSifre: yeniSifre
-            };
-
-            $.ajax({
-                url: '/Account/BilgiGuncelle',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(gonderilecekVeri),
-                success: function(response) {
-                    if(response.success) {
-                        alert(response.mesaj);
-                        $('#hesapAyarModal').modal('hide');
-                        $('#formHesapAyar')[0].reset();
-                    } else {
-                        alert(response.mesaj);
-                    }
-                },
-                error: function() {
-                    alert('Ayarlar kaydedilirken bir hata oluştu!');
-                }
-            });
-        }
-
-        function saveQuickNote() {
-            var text = document.getElementById('quickNoteInput').value;
-            if(text.trim() === '') {
-                alert('Lütfen bir not girin!');
-                return;
-            }
-
-            $.ajax({
-                url: '/GenelNot/HizliNotEkle',
-                type: 'POST',
-                data: { icerik: text },
-                success: function(response) {
-                    if(response.success) {
-                        document.getElementById('quickNoteInput').value = '';
-
-                        if(window.location.pathname.toLowerCase().includes('/genelnot')) {
-                            location.reload();
-                        } else {
-                            alert('Not başarıyla kaydedildi!');
-                        }
-                    } else {
-                        alert(response.message);
-                    }
-                },
-                error: function() {
-                    alert('Not kaydedilirken bir hata oluştu.');
-                }
-            });
-        }
-    </script>
+    <script src="~/js/panel.js" asp-append-version="true"></script>
+<script src="~/js/main-layout.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

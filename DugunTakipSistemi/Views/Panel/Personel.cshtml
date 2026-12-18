@@ -1,0 +1,19 @@
+@model List<Personel>
+@{ ViewData["Title"]="Personel ve hak ediş";List<FinansHareket> log=ViewBag.Odenen;List<Rezervasyon> liste=ViewBag.Rez; }
+<div class="gp"><h2>Personel ve hak ediş</h2>
+<p>Tamamlanan görevler için aynı gün bir kez günlük ücret hesaplanır. Ödemeler kasaya gider olarak işlenir.</p>
+<form method="post" asp-action="Ekle" class="gp-form gp-card">
+<label>Ad soyad<input name="ad" required></label><label>Görev<input name="gorev" required></label><label>Telefon<input type="tel" name="tel"></label><label>Günlük ücret (₺)<input type="number" step=".01" name="ucret" min="0" required></label><button class="btn btn-primary">Personel ekle</button></form>
+@if(!Model.Any()){<p class="gp-card">İlk personeli ekledikten sonra adına tıklayarak rezervasyon görevi atayabilirsiniz.</p>}
+@foreach(var p in Model){
+ var hak=DugunTakipSistemi.Controllers.PanelController.Hak(p);
+ var pay=log.Where(x=>x.PersonelId==p.Id).ToList();
+ var kalan=hak-pay.Sum(x=>x.Tutar);
+ <details class="gp-card"><summary>@p.AdSoyad · @p.Gorevi · @p.Rezervasyonlar.Count görev · Hak ediş @hak.ToString("N2") ₺ · Kalan @kalan.ToString("N2") ₺</summary>
+ <p>@p.Telefon · Günlük @p.GunlukUcret.ToString("N2") ₺</p>
+ <form method="post" asp-action="Gorev" class="gp-form"><input type="hidden" name="id" value="@p.Id"><label>Rezervasyon<select name="rez" required>@foreach(var r in liste.Where(x=>!p.Rezervasyonlar.Any(a=>a.Id==x.Id))){<option value="@r.Id">@r.BaslangicTarihi.ToString("dd.MM.yyyy HH:mm") · @r.Musteri.AdSoyad</option>}</select></label><button class="btn btn-outline-primary">Görev ata</button></form>
+ @foreach(var r in p.Rezervasyonlar){<form asp-action="Gorev" method="post" asp-route-id="@p.Id" asp-route-rez="@r.Id" asp-route-cikar="true">#@r.Id · @r.BaslangicTarihi.ToString("dd.MM.yyyy HH:mm") @r.Musteri.AdSoyad <button class="btn btn-link text-danger" data-confirm="Görev kaldırılsın mı?">Kaldır</button></form>}
+ @if(kalan>0){<form method="post" asp-action="Ode" class="gp-form"><input type="hidden" name="id" value="@p.Id"><label>Tutar<input type="number" step=".01" min=".01" name="tutar" required></label><label>Kanal<select name="yontem"><option>Nakit</option><option>Banka</option></select></label><button class="btn btn-success" data-confirm="Ödeme gider olarak kaydedilsin mi?">Ödeme kaydet</button></form>}
+ @foreach(var f in pay){<p>@f.Tarih.ToString("dd.MM.yyyy") · @f.Yontem · @f.Tutar.ToString("N2") ₺ ödendi</p>}
+ </details>
+}</div>

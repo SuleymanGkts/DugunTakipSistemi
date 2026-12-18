@@ -3,8 +3,8 @@
     public class Musteri
     {
         public int Id { get; set; }
-        public string AdSoyad { get; set; }
-        public string Telefon { get; set; }
+        public string AdSoyad { get; set; } = string.Empty;
+        public string Telefon { get; set; } = string.Empty;
         public string? Email { get; set; }
         public string? Adres { get; set; } // Hataları kesmek için geri koyduk
 
@@ -19,6 +19,6 @@
         public string? DamatAdres { get; set; } // Damat Evi
 
         public string? Notlar { get; set; }
-        public ICollection<Rezervasyon>? Rezervasyonlar { get; set; }
+        public ICollection<Rezervasyon> Rezervasyonlar { get; set; } = new List<Rezervasyon>();
     }
 }

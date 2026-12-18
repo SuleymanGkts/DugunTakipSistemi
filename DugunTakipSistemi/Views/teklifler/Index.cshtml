@@ -3,7 +3,7 @@
     ViewData["Title"] = "Fiyat Teklifleri";
 }
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link rel="stylesheet" href="/lib/fa/css/all.min.css" />
 
 <style>
     .teklif-kutu {
@@ -97,7 +97,7 @@
                                 <small class="text-secondary"><i class="fa-regular fa-clock me-1"></i>@t.Tarih.ToString("dd.MM.yyyy HH:mm")</small>
                             </td>
                             <td class="text-end pe-4">
-                                <form asp-action="Sil" asp-route-id="@t.Id" method="post" style="display:inline;" onsubmit="return confirm('Bu teklif kaydını silmek istediğinize emin misiniz?');">
+                                @if(ViewBag.Aktarilan.ContainsKey(t.Id)){<a href="/Rezervasyon?seciliRezId=@ViewBag.Aktarilan[t.Id]">Rezervasyonu aç</a>}else{<a class="btn btn-sm btn-outline-primary" href="/Rezervasyon?teklif=@t.Id">Rezervasyona aktar</a>} <form asp-action="Sil" asp-route-id="@t.Id" method="post" style="display:inline;" data-confirm-form="Bu teklif kaydını silmek istediğinize emin misiniz?">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
                                         <i class="fa-solid fa-trash"></i>
                                     </button>
@@ -141,7 +141,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-etiket">Telefon Numarası</label>
-                            <input type="tel" class="form-control" name="Telefon" placeholder="05xx..." maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                            <input type="tel" class="form-control" name="Telefon" placeholder="05xx..." maxlength="11" data-digits-only>
                         </div>
                     </div>
                     <div class="mb-2">

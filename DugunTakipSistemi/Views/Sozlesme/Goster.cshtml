@@ -1,0 +1,23 @@
+@model Belge
+@inject ApplicationDbContext Store
+@if(Store.Rezervasyonlar.Any(r=>r.Id==Model.RezId && r.IptalZamani!=null)){<div class="alert alert-warning">Çekim iptal edildi. Bu sürüm arşiv kaydıdır.</div>}
+@{ViewData["Title"]=Model.No;}
+<div class="gp"><div class="alert alert-warning no-print">Örnek şablon kullanıyorsanız imzadan önce firmanın onaylı metnini ve ödeme koşullarını ekleyin. İmzalı dosyanın aslı arşiv bağlantısındadır.</div><div class="gp-head no-print"><a href="/Sozlesme?rez=@Model.RezId">← Sürümler</a>
+<form method="post" asp-action="Olustur"><input type="hidden" name="rez" value="@Model.RezId"><button class="btn btn-outline-dark">Güncel rezervasyondan yeni sürüm</button></form>
+<a class="btn btn-outline-secondary" href="/Cikti/Sozlesme/@Model.Id">Excel</a>
+<button class="btn btn-primary" data-print>Yazdır / PDF kaydet</button></div>
+@if(Model.Durum=="İmza bekliyor"){<form class="gp-card gp-form no-print" method="post" asp-action="Imza" asp-route-id="@Model.Id" enctype="multipart/form-data"><label>İmzalı belge · en fazla 10 MB<input type="file" name="dosya" required accept=".pdf,.jpg,.jpeg,.png"></label><button class="btn btn-success">İmzalı belgeyi arşivle</button></form>}
+@if(Model.DosyaId!=null){<a class="btn btn-success no-print" href="/Kasa/Dosya/@Model.DosyaId">İmzalı belgeyi indir</a>}
+<article class="gp-paper">
+<div class="gp-head">@if(Model.Logo!=null){<img src="@Model.Logo" alt="Firma logosu" style="max-height:54px;max-width:140px"/>}<strong style="white-space:pre-line">@Model.Firma</strong><div>@Model.No · v@Model.Surum<br/>@Model.Tarih.ToString("dd.MM.yyyy") · @Model.Durum</div></div>
+<h3>Fotoğraf çekimi hizmet sözleşmesi</h3>
+<pre>@Model.Bilgi</pre>
+@if(Model.Durum=="Taslak"){
+<form asp-action="Kaydet" asp-route-id="@Model.Id" method="post" class="no-print">
+<label class="w-100">Maddeler ve ödeme planı<textarea required rows="14" name="metin" class="form-control">@Model.Metin</textarea></label>
+<p>Çıktı kaydedilmiş metni kullanır. İmzaya hazırlanınca bu sürüm kilitlenir.</p>
+<button class="btn btn-outline-primary">Taslağı kaydet</button>
+<button name="kilit" value="true" class="btn btn-primary" data-confirm="Bu sürüm kilitlensin mi? Sonraki değişiklikler için yeni sürüm oluşturabilirsiniz.">Kaydet ve imzaya hazırla</button></form>}
+<div class="@(Model.Durum=="Taslak"?"d-none d-print-block":"")" style="white-space:pre-wrap">@Model.Metin</div>
+<div class="gp-head mt-5 pt-4 border-top" style="break-inside:avoid"><b>Firma yetkilisi · İmza</b><b>@Model.Ad · İmza</b></div>
+</article></div>

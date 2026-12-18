@@ -26,6 +26,7 @@ namespace DugunTakipSistemi.Controllers
                                       || (t.Aciklama != null && t.Aciklama.ToLower().Contains(arama)));
             }
 
+            ViewBag.Aktarilan=_context.Rezervasyonlar.Where(x=>x.TeklifId!=null).ToDictionary(x=>x.TeklifId!.Value,x=>x.Id);
             ViewBag.Arama = arama;
             var teklifler = liste.OrderByDescending(t => t.Tarih).ToList();
             return View(teklifler);

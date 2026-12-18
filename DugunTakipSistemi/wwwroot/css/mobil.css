@@ -1,0 +1,36 @@
+#mobilMenu,#menuPerde{display:none}
+.main-content{min-width:0}
+@media screen and (max-width:850px){
+ body:has(.main-content){height:100dvh}
+ body:has(.login-card){padding:16px;min-height:100dvh;overflow:auto}
+ .login-card-container .login-card{padding:26px 19px}
+ #sidebar{display:none;position:fixed;inset:0 auto 0 0;width:min(86vw,320px);max-width:100%;z-index:1041;overflow-y:auto}
+ #sidebar.acik{display:flex}
+ #menuPerde:not([hidden]){display:block;position:fixed;inset:0;border:0;background:#06243182;z-index:1040}
+ #sidebar .sidebar-menu{overflow:visible;flex:none}
+ #sidebar .sidebar-menu li a{min-height:44px}
+ #resizer,.resizer,.quick-notes-container{display:none!important}
+ #mobilMenu{display:grid;place-items:center;width:44px;height:44px;flex:none;background:none;border:none;color:#103441;font-size:19px}
+ .main-content .topbar{flex:none;height:58px;padding:0 10px 0 3px;gap:4px}
+ .topbar h5{font-size:1rem;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .topbar .btn-settings span{display:none}
+ .topbar .btn-settings,.topbar .btn-logout{padding:8px 10px}
+ .main-content .content-wrapper{padding:12px!important;overflow:auto;min-height:0;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
+ .gp .gp-card{padding:13px}
+ .gp .gp-edit,.gp .gp-grid{grid-template-columns:minmax(0,1fr)}
+ .gp .gp-head,.gp .gp-form,.modal-header,.modal-footer{flex-wrap:wrap;gap:8px}
+ .gp .gp-head h2{font-size:1.2rem}
+ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important;max-width:100%}
+ .gp .table-responsive,.table-responsive,.gp-card:has(>table){overflow-x:auto}
+ .gp table th,.gp table td{padding:10px 8px;white-space:nowrap}
+ .gp .gp-tabs{flex-wrap:nowrap;overflow:auto;white-space:nowrap}
+ .modal-dialog{max-width:100vw;margin:6px}
+ .modal-body{padding:12px!important;overflow-x:auto}
+ #calendar .fc-toolbar{flex-wrap:wrap;gap:6px}
+ #calendar .fc-toolbar-title{font-size:1.1rem}
+ #calendar .fc-button{font-size:.8rem;padding:7px}
+ #calendar .fc-daygrid-day-number{padding:5px}
+}
+
+#canliUyari:not([hidden]){position:sticky;top:0;z-index:101;background:#103441;color:#fff;padding:10px 14px;border-radius:10px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.94rem}
+@media(display-mode:standalone){.topbar{padding-top:env(safe-area-inset-top)}}

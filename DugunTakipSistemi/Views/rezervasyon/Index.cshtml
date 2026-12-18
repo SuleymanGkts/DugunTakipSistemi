@@ -2,8 +2,8 @@
     ViewData["Title"] = "Takvim ve Rezervasyonlar";
 }
 
-<link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link href='/lib/calendar/main.min.css' rel='stylesheet' />
+<link rel="stylesheet" href="/lib/fa/css/all.min.css" />
 
 <style>
     .fc-theme-standard td, .fc-theme-standard th {
@@ -202,9 +202,9 @@
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="text-primary fw-bold mb-0"><i class="fa-regular fa-calendar-check me-2"></i> Operasyon & Çekim Takvimi</h4>
-    <div>
-        <button class="btn btn-primary shadow-sm fw-semibold px-3" onclick="yeniRezervasyonAc()"><i class="fa-solid fa-plus me-1"></i> Yeni Rezervasyon Kaydı</button>
+    <h4 class="text-primary fw-bold mb-0"><i class="fa-regular fa-calendar-check me-2"></i> Çekim takvimi</h4>
+    <div class="d-flex flex-wrap gap-2"><a href="/Cikti/Hafta" class="btn btn-outline-secondary">Haftalık liste</a>
+<button class="btn btn-primary shadow-sm fw-semibold px-3" data-click="yeniRezervasyonAc"><i class="fa-solid fa-plus me-1"></i> Yeni çekim</button>
     </div>
 </div>
 
@@ -231,10 +231,7 @@
                     </div>
                 </div>
                 <div>
-                    <input type="file" id="sozlesmeDosyaInput" style="display:none;" onchange="sozlesmeYukle(this)" accept=".pdf,.jpg,.jpeg,.png">
-                    <a href="#" target="_blank" class="btn btn-success btn-sm me-2 px-3 py-2 fw-bold" id="btnSozlesmeIndir" style="display:none;"><i class="fa-solid fa-download me-1"></i> İmzalıyı Gör</a>
-                    <button class="btn btn-warning btn-sm me-2 px-3 py-2 fw-bold text-dark" id="btnSozlesmeYukle" onclick="document.getElementById('sozlesmeDosyaInput').click()"><i class="fa-solid fa-upload me-1"></i> İmzalı Yükle</button>
-                    <button class="btn btn-outline-light btn-sm me-3 px-3 py-2 fw-bold" style="border-radius: 8px;" onclick="sozlesmeAc()"><i class="fa-solid fa-file-signature me-1"></i> Şablon Yazdır</button>
+<button type="button" class="btn btn-light btn-sm me-2" data-click="sozlesmeAc">Sözleşme</button> <a class="btn btn-light btn-sm" id="isTakibi">Teslim ve iletişim</a>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
             </div>
@@ -274,8 +271,8 @@
                             <div class="g-panel-header">
                                 <span><i class="fa-solid fa-list-ul me-2"></i> ÇEKİM ÖZETİ</span>
                                 <div>
-                                    <button class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2 me-1" style="font-size: 0.7rem; border-radius:20px;" onclick="rezervasyonDuzenle()"><i class="fa-solid fa-pen me-1"></i> Düzenle</button>
-                                    <button class="btn btn-sm btn-outline-light py-0 px-2" style="font-size: 0.7rem; border-radius:20px;" onclick="notGuncellePrompt()">+ Not Düzenle</button>
+                                    <button class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2 me-1" style="font-size: 0.7rem; border-radius:20px;" data-click="rezervasyonDuzenle"><i class="fa-solid fa-pen me-1"></i> Düzenle</button>
+                                    <button class="btn btn-sm btn-outline-light py-0 px-2" style="font-size: 0.7rem; border-radius:20px;" data-click="notGuncellePrompt">+ Not Düzenle</button>
                                 </div>
                             </div>
                             <div class="card-body p-4">
@@ -294,7 +291,7 @@
                                 <table class="table g-table table-hover mb-0">
                                     <thead class="bg-light"><tr><th class="ps-4">TARİH</th><th>YÖNTEM</th><th>TUTAR</th><th>AÇIKLAMA</th></tr></thead>
                                     <tbody id="dOdemeGecmisiTbody"></tbody>
-                                    <tfoot style="background-color:#f9f9f9;"><tr><th colspan="2" class="ps-4 fs-6 text-dark fw-bolder">Toplam Tahsilat</th><th colspan="2" class="text-success fs-5 fw-bolder text-end pe-4" id="dTabloToplamTahsilat">0 TL</th></tr></tfoot>
+                                    <tfoot style="background-color:#f9f9f9;"><tr><th colspan="2" class="ps-4 fs-6 text-dark fw-bolder">Net tahsilat</th><th colspan="2" class="text-success fs-5 fw-bolder text-end pe-4" id="dTabloToplamTahsilat">0 TL</th></tr></tfoot>
                                 </table>
                             </div>
                         </div>
@@ -310,12 +307,12 @@
                                 </div>
 
                                 <!-- TELEFON BUTONU -->
-                                <a href="#" id="dIletisimAraBtn" class="btn btn-light border w-100 text-primary fw-bold py-2 text-start fs-6 mb-2">
+                                <a id="dIletisimAraBtn" class="btn btn-light border w-100 text-primary fw-bold py-2 text-start fs-6 mb-2">
                                     <i class="fa-solid fa-phone-volume me-2"></i> <span id="dIletisimTelefonYazi"></span>
                                 </a>
 
                                 <!-- E-POSTA BUTONU (YENİ EKLENDİ) -->
-                                <a href="#" id="dIletisimEmailBtn" class="btn btn-light border w-100 text-dark fw-semibold py-2 text-start mb-3" style="font-size: 0.88rem;">
+                                <a id="dIletisimEmailBtn" class="btn btn-light border w-100 text-dark fw-semibold py-2 text-start mb-3" style="font-size: 0.88rem;">
                                     <i class="fa-solid fa-envelope me-2 text-primary"></i> <span id="dIletisimEmailYazi">E-posta Yok</span>
                                 </a>
 
@@ -337,7 +334,7 @@
 
             <div class="modal-footer bg-light border-0 d-flex justify-content-end align-items-center px-4 py-3">
                 <button class="btn btn-white text-muted fw-bold border shadow-sm px-4 py-2 me-2" data-bs-dismiss="modal" style="background:#fff;"><i class="fa-solid fa-xmark me-1"></i> Kapat</button>
-                <button class="btn btn-dark fw-bold shadow-sm px-4 py-2" onclick="rezervasyonDuzenle()"><i class="fa-solid fa-pen me-1"></i> Düzenle</button>
+                <button class="btn btn-dark fw-bold shadow-sm px-4 py-2" data-click="rezervasyonDuzenle"><i class="fa-solid fa-pen me-1"></i> Düzenle</button>
             </div>
         </div>
     </div>
@@ -348,11 +345,16 @@
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header border-bottom bg-light">
-                <h5 class="modal-title fw-bold text-primary"><i class="fa-solid fa-calendar-plus me-2"></i> Rezervasyon Kaydı</h5>
+                <h5 class="modal-title fw-bold text-primary"><i class="fa-solid fa-calendar-plus me-2"></i> Çekim kaydı</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
                 <form id="formYeniRezervasyon" autocomplete="off">
+<input type="hidden" id="kaynakTeklif">
+<label class="w-100" id="eskiSecim">Müşteri<select class="form-select" id="eskiMusteri"><option value="">Yeni müşteri</option>@foreach(var m in ViewBag.Musteriler){<option value="@m.Id">@m.AdSoyad · @m.Telefon</option>}</select><small>Mevcut müşterinin iletişim bilgilerini değiştirirseniz kartı da güncellenir.</small></label>
+<div class="row m-2 g-2 text-dark bg-white rounded p-2">
+<label class="col-sm-6">Çekim türü<input id="cekimTuru" class="form-control" list="turler" placeholder="Dış çekim, portre…"><datalist id="turler"><option>Dış çekim</option><option>Stüdyo portresi</option><option>Çift çekimi</option><option>Ürün çekimi</option><option>Aile çekimi</option></datalist></label>
+<label class="col-sm-6">Son ödeme tarihi<input type="date" id="vade" class="form-control"></label></div>
                     <input type="hidden" name="RezervasyonId" id="formRezervasyonId">
 
                     <div class="row g-4">
@@ -365,11 +367,11 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Telefon No *</label>
-                                    <input type="tel" class="form-control" name="AnaTelefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                                    <input type="tel" class="form-control" name="AnaTelefon" maxlength="11" data-digits-only required>
                                 </div>
                             </div>
 
-                            <!-- E-POSTA INPUTU (YENİ EKLENDİ) -->
+                            <label class="w-100 mb-2 small">Müşteri adresi<input class="form-control" name="Adres"></label>
                             <div class="row g-2 mb-3">
                                 <div class="col-12">
                                     <label class="small text-muted fw-semibold">E-Posta Adresi (İsteğe Bağlı)</label>
@@ -377,7 +379,7 @@
                                 </div>
                             </div>
 
-                            <h6 class="fw-bold text-danger mt-3 mb-3">Çift Bilgileri</h6>
+                            <details id="ciftBilgileri" class="mt-3"><summary class="fw-semibold text-secondary mb-3">Çift bilgileri (isteğe bağlı)</summary>
                             <div class="row g-2 mb-2">
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Gelin Ad Soyad</label>
@@ -391,33 +393,34 @@
                             <div class="row g-2 mb-2">
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Gelin T.C. Kimlik No</label>
-                                    <input type="text" class="form-control" name="GelinTC" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                    <input type="text" class="form-control" name="GelinTC" maxlength="11" data-digits-only>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Damat T.C. Kimlik No</label>
-                                    <input type="text" class="form-control" name="DamatTC" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                    <input type="text" class="form-control" name="DamatTC" maxlength="11" data-digits-only>
                                 </div>
                             </div>
                             <div class="row g-2 mb-2">
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Gelin Telefon No</label>
-                                    <input type="tel" class="form-control" name="GelinTel" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                    <input type="tel" class="form-control" name="GelinTel" maxlength="11" data-digits-only>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Damat Telefon No</label>
-                                    <input type="tel" class="form-control" name="DamatTel" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                    <input type="tel" class="form-control" name="DamatTel" maxlength="11" data-digits-only>
                                 </div>
                             </div>
                             <div class="row g-2">
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Gelin Evi Adresi</label>
-                                    <textarea class="form-control" name="GelinAdres" rows="2" placeholder="Gelin alma / hazırlık adresi..."></textarea>
+                                    <textarea class="form-control" name="GelinAdres" rows="2" placeholder="Hazırlık adresi…"></textarea>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="small text-muted fw-semibold">Damat Evi Adresi</label>
-                                    <textarea class="form-control" name="DamatAdres" rows="2" placeholder="Damat evi adresi..."></textarea>
+                                    <textarea class="form-control" name="DamatAdres" rows="2" placeholder="Hazırlık adresi…"></textarea>
                                 </div>
                             </div>
+                            </details>
                         </div>
 
                         <div class="col-md-6">
@@ -436,7 +439,7 @@
                             <div class="row g-2 mb-3">
                                 <div class="col-md-12">
                                     <label class="small text-dark fw-semibold">Çekim Yeri / Mekan *</label>
-                                    <input type="text" class="form-control" name="MekanAdi" id="yeniMekanInput" list="mekanOnerileri" placeholder="Örn: Plato, Dış Mekan, Salon..." required>
+                                    <input type="text" class="form-control" name="MekanAdi" id="yeniMekanInput" list="mekanOnerileri" placeholder="Örn: Stüdyo, sahil, plato…" required>
                                     <datalist id="mekanOnerileri">
                                         @if (ViewBag.Mekanlar != null)
                                         {
@@ -452,7 +455,7 @@
                             <div class="row g-2 mb-3">
                                 <div class="col-md-12">
                                     <label class="small text-primary fw-semibold">Paket Seçimi</label>
-                                    <select class="form-select" name="PaketId" id="yeniPaketSelect" onchange="paketSecildi()">
+                                    <select class="form-select" name="PaketId" id="yeniPaketSelect" data-change="paketSecildi">
                                         <option value="" data-fiyat="0" data-sure="4">Seçiniz</option>
                                         @if (ViewBag.Paketler != null)
                                         {
@@ -470,18 +473,20 @@
                             <div class="row g-2 mb-3">
                                 <div class="col-md-12">
                                     <label class="small text-muted fw-semibold">Notlar</label>
-                                    <textarea class="form-control" name="Notlar" rows="2"></textarea>
+                                    <textarea class="form-control" name="Notlar" placeholder="Özel istekler" rows="2"></textarea>
                                 </div>
                             </div>
 
                             <div class="row g-2">
                                 <div class="col-md-6">
                                     <label class="small text-dark fw-bold">Toplam Tutar (₺) *</label>
-                                    <input type="number" class="form-control fw-bold" id="paketFiyatiInput" name="PaketFiyati" required>
+                                    <input type="number" class="form-control fw-bold" id="paketFiyatiInput" name="PaketFiyati" min="0" step="0.01" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="small text-success fw-bold">Alınan Kapora (₺)</label>
-                                    <input type="number" class="form-control fw-bold text-success" name="Kapora" value="0">
+                                    <label class="small text-success fw-bold">Toplam tahsilat (₺)</label>
+                                    <input type="number" class="form-control fw-bold text-success" name="Kapora" value="0" step="0.01" min="0">
+                                    <label for="kaporaKanali" class="small text-muted mt-1">Yeni tahsilatın ödeme kanalı</label>
+                                    <select class="form-select form-select-sm" id="kaporaKanali"><option>Nakit</option><option>Banka</option><option>Kredi Kartı</option></select>
                                 </div>
                             </div>
                         </div>
@@ -490,7 +495,7 @@
             </div>
             <div class="modal-footer border-top bg-light">
                 <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">İptal</button>
-                <button type="button" class="btn btn-primary px-4 fw-bold" onclick="rezervasyonKaydet()"><i class="fa-solid fa-check me-1"></i> Kaydet</button>
+                <button type="button" class="btn btn-primary px-4 fw-bold" data-click="rezervasyonKaydet"><i class="fa-solid fa-check me-1"></i> Kaydet</button>
             </div>
         </div>
     </div>
@@ -524,332 +529,15 @@
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-success w-100" onclick="tahsilatKaydet()">Tahsilatı Kaydet</button>
+                <button type="button" class="btn btn-success w-100" data-click="tahsilatKaydet">Tahsilatı Kaydet</button>
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales-all.min.js'></script>
+    <script src='/lib/calendar/main.min.js'></script>
+    <script src='/lib/calendar/locales-all.min.js'></script>
 
-    <script>
-        var takvim;
-        var gecerliRezData = null;
-
-        function formatPara(sayi) {
-            var num = parseFloat(sayi);
-            if(isNaN(num)) num = 0;
-            return num.toLocaleString('tr-TR', { minimumFractionDigits: 0 }) + ' TL';
-        }
-
-        function sozlesmeAc() {
-            if(!gecerliRezData) return;
-            window.open('/Rezervasyon/SozlesmeYazdir?id=' + gecerliRezData.id, '_blank');
-        }
-
-        function sozlesmeYukle(input) {
-            if(!input.files || input.files.length === 0) return;
-            var file = input.files[0];
-            var formData = new FormData();
-            formData.append("dosya", file);
-            formData.append("id", gecerliRezData.id);
-
-            $.ajax({
-                url: '/Rezervasyon/SozlesmeYukle', type: 'POST', data: formData, processData: false, contentType: false,
-                success: function(res) {
-                    if(res.success) { alert("İmzalı sözleşme başarıyla yüklendi!"); rezDetayGetir(gecerliRezData.id); }
-                    else alert(res.mesaj);
-                }
-            });
-        }
-
-        function paketSecildi() {
-            var seciliOption = $('#yeniPaketSelect').find(':selected');
-            var fiyat = parseFloat(seciliOption.attr('data-fiyat')) || 0;
-            var sureSaat = parseInt(seciliOption.attr('data-sure')) || 4;
-
-            if (fiyat > 0) {
-                $('#paketFiyatiInput').val(fiyat);
-            }
-
-            var basVal = $('#baslangicInput').val();
-            if (basVal) {
-                var basDate = new Date(basVal);
-                basDate.setHours(basDate.getHours() + sureSaat);
-                var tzOffset = (new Date()).getTimezoneOffset() * 60000;
-                var localISOTime = (new Date(basDate - tzOffset)).toISOString().slice(0, 16);
-                $('#bitisInput').val(localISOTime);
-            }
-        }
-
-        function yeniRezervasyonAc(tarihStr = null) {
-            $('#formYeniRezervasyon')[0].reset();
-            $('#formRezervasyonId').val('');
-            $('#yeniPaketSelect').val('');
-            $('#yeniMekanInput').val('');
-            $('input[name="Email"]').val('');
-            $('textarea[name="GelinAdres"]').val('');
-            $('textarea[name="DamatAdres"]').val('');
-
-            if(tarihStr) {
-                if(tarihStr.length === 10) {
-                    $('#baslangicInput').val(tarihStr + "T14:00");
-                    $('#bitisInput').val(tarihStr + "T18:00");
-                } else {
-                    var bas = tarihStr.substring(0, 16);
-                    $('#baslangicInput').val(bas);
-                    var d = new Date(bas);
-                    d.setHours(d.getHours() + 4);
-                    var tzOffset = (new Date()).getTimezoneOffset() * 60000;
-                    $('#bitisInput').val((new Date(d - tzOffset)).toISOString().slice(0, 16));
-                }
-            } else {
-                var bugun = new Date().toISOString().slice(0, 10);
-                $('#baslangicInput').val(bugun + "T14:00");
-                $('#bitisInput').val(bugun + "T18:00");
-            }
-            $('#yeniRezervasyonModal').modal('show');
-        }
-
-        function notGuncellePrompt() {
-            if(!gecerliRezData) return;
-            var yeniNot = prompt("Notunuzu yazın:", gecerliRezData.notlar || "");
-            if(yeniNot !== null) {
-                $.post('/Rezervasyon/NotGuncelle', { id: gecerliRezData.id, not: yeniNot }, function(res) {
-                    if(res.success) { rezDetayGetir(gecerliRezData.id); takvim.refetchEvents(); }
-                });
-            }
-        }
-
-        function rezervasyonDuzenle() {
-            if(!gecerliRezData) return;
-            $('#formRezervasyonId').val(gecerliRezData.id);
-            $('input[name="AnaAdSoyad"]').val(gecerliRezData.anaAd);
-            $('input[name="AnaTelefon"]').val(gecerliRezData.telefon);
-            $('input[name="Email"]').val(gecerliRezData.email || '');
-            $('input[name="GelinAd"]').val(gecerliRezData.gelinAd);
-            $('input[name="DamatAd"]').val(gecerliRezData.damatAd);
-            $('input[name="GelinTC"]').val(gecerliRezData.gelinTC);
-            $('input[name="DamatTC"]').val(gecerliRezData.damatTC);
-            $('input[name="GelinTel"]').val(gecerliRezData.gelinTel);
-            $('input[name="DamatTel"]').val(gecerliRezData.damatTel);
-            $('textarea[name="GelinAdres"]').val(gecerliRezData.gelinAdres || '');
-            $('textarea[name="DamatAdres"]').val(gecerliRezData.damatAdres || '');
-            $('input[name="Baslangic"]').val(gecerliRezData.baslangic);
-            $('input[name="Bitis"]').val(gecerliRezData.bitis);
-            $('#yeniMekanInput').val(gecerliRezData.mekanAd !== '-' ? gecerliRezData.mekanAd : '');
-            $('#yeniPaketSelect').val(gecerliRezData.paketId || '');
-            $('input[name="PaketFiyati"]').val(gecerliRezData.toplamUcret);
-            $('input[name="Kapora"]').val(gecerliRezData.alinanKapora);
-            $('textarea[name="Notlar"]').val(gecerliRezData.notlar);
-            $('#detayModal').modal('hide');
-            $('#yeniRezervasyonModal').modal('show');
-        }
-
-        $(document).ready(function () {
-            var calendarEl = document.getElementById('calendar');
-            takvim = new FullCalendar.Calendar(calendarEl, {
-                locale: 'tr',
-                initialView: 'dayGridMonth',
-                headerToolbar: {
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
-                },
-                buttonText: {
-                    today: 'Bugün',
-                    month: 'Ay',
-                    week: 'Hafta',
-                    day: 'Gün'
-                },
-                slotMinTime: '08:00:00',
-                slotMaxTime: '24:00:00',
-                allDaySlot: false,
-                dayMaxEvents: false,
-                events: '/Rezervasyon/GetRezervasyonlar',
-
-                dateClick: function(info) {
-                    yeniRezervasyonAc(info.dateStr);
-                },
-
-                eventContent: function(arg) {
-                    try {
-                        var p = arg.event.extendedProps || {};
-                        var saat = arg.event.start ? arg.event.start.getHours() : 14;
-                        var saatText = arg.event.start ? arg.event.start.toTimeString().substring(0,5) : '';
-                        var isNight = (saat >= 18 || saat < 5);
-                        var iconClass = isNight ? 'fa-solid fa-moon time-icon night' : 'fa-solid fa-sun time-icon day';
-                        var kalan = parseFloat(p.kalan) || 0;
-                        var fiyatRenk = (kalan > 0) ? 'red' : 'green';
-                        var mekanAd = p.mekan ? p.mekan : "";
-
-                        var html = `
-                            <div class="genix-event-box">
-                                <div class="event-title-row">
-                                    <i class="${iconClass}"></i>
-                                    <span class="text-truncate d-inline-block" style="max-width:100%;">${arg.event.title}</span>
-                                </div>
-                                <div class="event-subtitle" title="${mekanAd}">${saatText} &middot; ${mekanAd ? mekanAd : 'Mekan Belirtilmedi'}</div>
-                                <div class="price-tag ${fiyatRenk}">₺ ${formatPara(p.toplam).replace(" TL","")}</div>
-                            </div>
-                        `;
-                        return { html: html };
-                    } catch(e) {
-                        return { html: '<div class="genix-event-box text-danger">Kayıt Hatası</div>' };
-                    }
-                },
-                eventClick: function (info) { rezDetayGetir(info.event.id); }
-            });
-            takvim.render();
-
-            var seciliId = '@ViewBag.SeciliRezId';
-            if (seciliId && seciliId !== '') {
-                rezDetayGetir(seciliId);
-            }
-        });
-
-        function rezDetayGetir(id) {
-            $.get('/Rezervasyon/GetRezervasyonDetay?id=' + id, function (res) {
-                if(res.success) {
-                    var r = res.data;
-                    gecerliRezData = r;
-
-                    var ciftAd = "";
-                    if(r.gelinAd && r.damatAd) ciftAd = r.gelinAd + ' & ' + r.damatAd;
-                    else if(r.gelinAd) ciftAd = r.gelinAd;
-                    else if(r.damatAd) ciftAd = r.damatAd;
-                    else ciftAd = r.anaAd || 'İsimsiz';
-
-                    $('#dCiftIsim').text(ciftAd);
-                    $('#dTarihUzun').text(r.tarihFormatli || '-');
-                    $('#dMekanAdiUst').text(r.mekanAd || '-');
-
-                    $('#dToplamTutar').text(formatPara(r.toplamUcret));
-                    $('#dKapora').text(formatPara(r.alinanKapora));
-                    $('#dKalan').text(formatPara(r.kalanBakiye));
-                    $('#tahsilatRezId').val(id);
-
-                    $('#dOzetTarih').text((r.tarihFormatli || '') + ' (' + (r.saatFormatli || '') + ')');
-                    $('#dOzetMekan').text(r.mekanAd || '-');
-                    $('#dOzetPaket').text(r.paketAd || 'Standart');
-                    $('#dOzetNotlar').text(r.notlar || '-');
-
-                    $('#dMusteriAnaAd').text(r.anaAd || '-');
-                    $('#dIletisimTelefonYazi').text(r.telefon || 'Telefon Yok');
-                    $('#dIletisimAraBtn').attr('href', r.telefon ? 'tel:' + r.telefon : '#');
-
-                    // E-POSTA ALANI GÜNCELLEMESİ
-                    if(r.email && r.email.trim() !== '') {
-                        $('#dIletisimEmailYazi').text(r.email);
-                        $('#dIletisimEmailBtn').attr('href', 'mailto:' + r.email);
-                    } else {
-                        $('#dIletisimEmailYazi').text('E-posta Eklenmedi');
-                        $('#dIletisimEmailBtn').attr('href', '#');
-                    }
-
-                    var gelinDetay = (r.gelinAd || '-') + (r.gelinTC ? ' (TC: ' + r.gelinTC + ')' : '') + (r.gelinTel ? ' - Tel: ' + r.gelinTel : '') + (r.gelinAdres ? '<br><small class="text-muted"><i class="fa-solid fa-house me-1"></i>' + r.gelinAdres + '</small>' : '');
-                    var damatDetay = (r.damatAd || '-') + (r.damatTC ? ' (TC: ' + r.damatTC + ')' : '') + (r.damatTel ? ' - Tel: ' + r.damatTel : '') + (r.damatAdres ? '<br><small class="text-muted"><i class="fa-solid fa-house me-1"></i>' + r.damatAdres + '</small>' : '');
-                    $('#dGelinBilgi').html(gelinDetay);
-                    $('#dDamatBilgi').html(damatDetay);
-
-                    if(r.sozlesmeDosya) {
-                        $('#btnSozlesmeYukle').hide();
-                        $('#btnSozlesmeIndir').attr('href', r.sozlesmeDosya).show();
-                    } else {
-                        $('#btnSozlesmeYukle').show();
-                        $('#btnSozlesmeIndir').hide();
-                    }
-
-                    $('#dOdemeSayisi').text(r.odemeler ? r.odemeler.length : 0);
-                    var html = '';
-                    if(r.odemeler && r.odemeler.length > 0) {
-                        r.odemeler.forEach(function(o) {
-                            html += `<tr><td class="ps-4 text-muted">${o.tarih}</td><td><span class="badge bg-secondary rounded-pill" style="font-size:0.6rem;">${o.yontem}</span></td><td class="fw-bold text-success">${formatPara(o.tutar)}</td><td class="text-muted small">${o.tur}</td></tr>`;
-                        });
-                    } else { html = '<tr><td colspan="4" class="text-center text-muted py-4">Ödeme kaydı bulunamadı.</td></tr>'; }
-                    $('#dOdemeGecmisiTbody').html(html);
-                    $('#dTabloToplamTahsilat').text(formatPara(r.alinanKapora));
-
-                    $('#detayModal').modal('show');
-                }
-            });
-        }
-
-        function rezervasyonKaydet() {
-            var anaAd = $('input[name="AnaAdSoyad"]').val().trim();
-            var anaTel = $('input[name="AnaTelefon"]').val().trim();
-            var email = $('input[name="Email"]').val().trim();
-            var gelinTC = $('input[name="GelinTC"]').val().trim();
-            var damatTC = $('input[name="DamatTC"]').val().trim();
-            var mekanAdi = $('#yeniMekanInput').val().trim();
-
-            if (!anaAd || !anaTel) {
-                alert("Lütfen Sözleşme Sahibi Ad Soyad ve Telefon alanlarını doldurunuz!");
-                return;
-            }
-            if (anaTel.length < 10) {
-                alert("Müşteri telefon numarası en az 10 haneli olmalıdır!");
-                return;
-            }
-            if (!mekanAdi) {
-                alert("Lütfen Çekim Yeri / Mekan alanını doldurunuz!");
-                return;
-            }
-            if (gelinTC.length > 0 && gelinTC.length !== 11) {
-                alert("Gelin T.C. Kimlik Numarası tam 11 haneli olmalıdır!");
-                return;
-            }
-            if (damatTC.length > 0 && damatTC.length !== 11) {
-                alert("Damat T.C. Kimlik Numarası tam 11 haneli olmalıdır!");
-                return;
-            }
-
-            var rezIdStr = $('#formRezervasyonId').val();
-            var paketIdStr = $('#yeniPaketSelect').val();
-
-            var data = {
-                RezervasyonId: rezIdStr ? parseInt(rezIdStr) : null,
-                AnaAdSoyad: anaAd,
-                AnaTelefon: anaTel,
-                Email: email, // YENİ: E-Posta gönderiliyor
-                GelinAd: $('input[name="GelinAd"]').val(),
-                DamatAd: $('input[name="DamatAd"]').val(),
-                GelinTC: gelinTC,
-                DamatTC: damatTC,
-                GelinTel: $('input[name="GelinTel"]').val(),
-                DamatTel: $('input[name="DamatTel"]').val(),
-                GelinAdres: $('textarea[name="GelinAdres"]').val(),
-                DamatAdres: $('textarea[name="DamatAdres"]').val(),
-                Baslangic: $('input[name="Baslangic"]').val(),
-                Bitis: $('input[name="Bitis"]').val(),
-                MekanAdi: mekanAdi,
-                PaketId: paketIdStr ? parseInt(paketIdStr) : null,
-                PaketFiyati: parseFloat($('input[name="PaketFiyati"]').val()) || 0,
-                Kapora: parseFloat($('input[name="Kapora"]').val()) || 0,
-                Notlar: $('textarea[name="Notlar"]').val()
-            };
-
-            $.ajax({
-                url: '/Rezervasyon/Kaydet', type: 'POST', contentType: 'application/json', data: JSON.stringify(data),
-                success: function (res) {
-                    if (res.success) {
-                        $('#yeniRezervasyonModal').modal('hide');
-                        $('#formYeniRezervasyon')[0].reset();
-                        takvim.refetchEvents();
-                    } else {
-                        alert(res.mesaj);
-                    }
-                }
-            });
-        }
-
-        function tahsilatKaydet() {
-            var rezId = $('#tahsilatRezId').val(); var tutar = $('#tahsilatTutar').val(); if(!tutar || tutar <= 0) return;
-            $.post('/Rezervasyon/TahsilatYap', { rezervasyonId: rezId, tutar: tutar, yontem: $('#tahsilatYontem').val(), aciklama: $('#tahsilatAciklama').val() }, function(res) {
-                if(res.success) { $('#odemeAlModal').modal('hide'); $('#tahsilatTutar, #tahsilatAciklama').val(''); rezDetayGetir(rezId); takvim.refetchEvents(); } else alert(res.mesaj);
-            });
-        }
-    </script>
+    <script src="~/js/rezervasyon.js" asp-append-version="true" data-selected-id="@ViewBag.SeciliRezId"></script>
 }

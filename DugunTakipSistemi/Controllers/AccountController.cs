@@ -1,127 +1,52 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using DugunTakipSistemi.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+namespace DugunTakipSistemi.Controllers;
+
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Hosting;
 using System.Security.Claims;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using System.IO;
-using System.Text.Json;
-
-namespace DugunTakipSistemi.Controllers
+public record GuncelleModel(string MevcutSifre, string YeniKullaniciAdi, string YeniSifre);
+public class AccountController(ApplicationDbContext db) : Controller
 {
-    public class AdminCredential
+    readonly PasswordHasher<Hesap> hasher = new();
+    [HttpGet, AllowAnonymous]
+    public IActionResult Login()
     {
-        public string KullaniciAdi { get; set; } = "admin";
-        public string Sifre { get; set; } = "1234";
+        if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
+        return View();
     }
-
-    public class GuncelleModel
+    public static string Stamp(Hesap h) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(h.Hash)));
+    async Task Gir(Hesap h, bool remember = false)
     {
-        public string MevcutSifre { get; set; }
-        public string YeniKullaniciAdi { get; set; }
-        public string YeniSifre { get; set; }
+        var auth = CookieAuthenticationDefaults.AuthenticationScheme;
+        var claims = new[] { new Claim(ClaimTypes.Name, h.Ad), new Claim(ClaimTypes.Role, h.Rol), new Claim("stamp", Stamp(h)) };
+        await HttpContext.SignInAsync(auth, new ClaimsPrincipal(new ClaimsIdentity(claims, auth)), new AuthenticationProperties { IsPersistent = remember });
     }
-
-    public class AccountController : Controller
+    [AllowAnonymous, HttpPost, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
+    public async Task<IActionResult> Login(string kullaniciAdi, string sifre, bool beniHatirla)
     {
-        private readonly IWebHostEnvironment _env;
-        private string CredentialPath => Path.Combine(_env.ContentRootPath, "admin_auth.json");
-
-        public AccountController(IWebHostEnvironment env)
+        var h = db.Hesaplar.SingleOrDefault(x => x.Ad == kullaniciAdi && x.Aktif);
+        if (h == null || string.IsNullOrEmpty(sifre) || hasher.VerifyHashedPassword(h, h.Hash, sifre) == PasswordVerificationResult.Failed)
         {
-            _env = env;
+            ViewBag.Hata = "Kullanıcı adı veya parola hatalı."; return View();
         }
-
-        private AdminCredential GetCredentials()
-        {
-            if (!System.IO.File.Exists(CredentialPath))
-            {
-                var defaultCred = new AdminCredential();
-                System.IO.File.WriteAllText(CredentialPath, JsonSerializer.Serialize(defaultCred));
-                return defaultCred;
-            }
-            var json = System.IO.File.ReadAllText(CredentialPath);
-            return JsonSerializer.Deserialize<AdminCredential>(json) ?? new AdminCredential();
-        }
-
-        private void SaveCredentials(AdminCredential cred)
-        {
-            var json = JsonSerializer.Serialize(cred);
-            System.IO.File.WriteAllText(CredentialPath, json);
-        }
-
-        [HttpGet]
-        public IActionResult Login()
-        {
-            if (User.Identity != null && User.Identity.IsAuthenticated)
-            {
-                return RedirectToAction("Index", "Home");
-            }
-            return View();
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Login(string kullaniciAdi, string sifre)
-        {
-            var cred = GetCredentials();
-
-            if (kullaniciAdi == cred.KullaniciAdi && sifre == cred.Sifre)
-            {
-                var claims = new List<Claim>
-                {
-                    new Claim(ClaimTypes.Name, cred.KullaniciAdi),
-                    new Claim(ClaimTypes.Role, "Admin")
-                };
-
-                var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-                var authProperties = new AuthenticationProperties
-                {
-                    IsPersistent = true
-                };
-
-                await HttpContext.SignInAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    new ClaimsPrincipal(claimsIdentity),
-                    authProperties);
-
-                return RedirectToAction("Index", "Home");
-            }
-
-            ViewBag.Hata = "Kullanıcı adı veya şifre hatalı!";
-            return View();
-        }
-
-        // KULLANICI ADI & ŞİFRE GÜNCELLEME İŞLEMİ
-        [HttpPost]
-        public IActionResult BilgiGuncelle([FromBody] GuncelleModel model)
-        {
-            if (model == null)
-                return Json(new { success = false, mesaj = "Geçersiz istek gönderildi!" });
-
-            var cred = GetCredentials();
-
-            if (model.MevcutSifre != cred.Sifre)
-            {
-                return Json(new { success = false, mesaj = "Mevcut şifrenizi hatalı girdiniz!" });
-            }
-
-            if (string.IsNullOrWhiteSpace(model.YeniKullaniciAdi) || string.IsNullOrWhiteSpace(model.YeniSifre))
-            {
-                return Json(new { success = false, mesaj = "Kullanıcı adı ve yeni şifre boş bırakılamaz!" });
-            }
-
-            cred.KullaniciAdi = model.YeniKullaniciAdi.Trim();
-            cred.Sifre = model.YeniSifre.Trim();
-            SaveCredentials(cred);
-
-            return Json(new { success = true, mesaj = "Kullanıcı adı ve şifre başarıyla güncellendi!" });
-        }
-
-        public async Task<IActionResult> Logout()
-        {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction("Login", "Account");
-        }
+        await Gir(h, beniHatirla);
+        db.Add(new Iz { Kullanici = h.Ad, Islem = "Giriş", Kayit = "Oturum" }); db.SaveChanges();
+        return RedirectToAction("Index", "Home");
     }
+    [HttpPost]
+    public async Task<IActionResult> BilgiGuncelle([FromBody] GuncelleModel m)
+    {
+        var h = db.Hesaplar.Single(x => x.Ad == User.Identity!.Name);
+        if (m == null || string.IsNullOrEmpty(m.MevcutSifre) || hasher.VerifyHashedPassword(h, h.Hash, m.MevcutSifre) == PasswordVerificationResult.Failed)
+            return Json(new { success = false, mesaj = "Mevcut parola hatalı." });
+        if (string.IsNullOrWhiteSpace(m.YeniKullaniciAdi) || string.IsNullOrWhiteSpace(m.YeniSifre) || m.YeniSifre.Trim().Length < 12 || db.Hesaplar.Any(x => x.Id != h.Id && x.Ad == m.YeniKullaniciAdi.Trim()))
+            return Json(new { success = false, mesaj = "Benzersiz kullanıcı adı ve en az 12 karakterli parola girin." });
+        h.Ad = m.YeniKullaniciAdi.Trim(); h.Hash = hasher.HashPassword(h, m.YeniSifre.Trim()); db.SaveChanges();
+        await Gir(h); return Json(new { success = true, mesaj = "Hesap güncellendi." });
+    }
+    [HttpPost] public async Task<IActionResult> Logout() { await HttpContext.SignOutAsync(); return RedirectToAction("Login"); }
 }

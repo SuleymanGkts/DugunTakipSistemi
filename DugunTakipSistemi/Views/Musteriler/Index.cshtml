@@ -3,7 +3,7 @@
     ViewData["Title"] = "Müşteri Yönetimi";
 }
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link rel="stylesheet" href="/lib/fa/css/all.min.css" />
 
 <style>
     .musteri-row {
@@ -66,8 +66,9 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h4 class="text-dark fw-bold mb-0"><i class="fa-solid fa-users text-primary me-2"></i> Müşteri & Çift Kayıtları</h4>
+        <h4 class="text-dark fw-bold mb-0"><i class="fa-solid fa-users text-primary me-2"></i> Müşteri listesi</h4>
     </div>
+    <a href="/Cikti/Musteriler" class="btn btn-outline-secondary ms-auto me-2">Tümünü Excel’e aktar</a>
     <button type="button" class="btn btn-primary shadow-sm fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#yeniMusteriModal">
         <i class="fa-solid fa-user-plus me-1"></i> Yeni Müşteri Ekle
     </button>
@@ -141,7 +142,7 @@
                                 <td>
                                     <span class="text-muted small">@(string.IsNullOrWhiteSpace(musteri.Email) ? "-" : musteri.Email)</span>
                                 </td>
-                                <td class="text-end pe-3" onclick="event.stopPropagation();">
+                                <td class="text-end pe-3" data-stop-row-click><a class="btn btn-sm btn-light" href="/Panel/Ekstre?id=@musteri.Id">Ekstre</a>
                                     <button type="button" class="btn btn-sm btn-outline-dark fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#modal-@musteri.Id">
                                         <i class="fa-regular fa-id-card me-1"></i> Bilgiler & Borç Durumu
                                     </button>
@@ -173,7 +174,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-etiket">Telefon No *</label>
-                            <input type="tel" class="form-control" name="Telefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                            <input type="tel" class="form-control" name="Telefon" maxlength="11" data-digits-only required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-etiket">E-Posta Adresi</label>
@@ -191,11 +192,11 @@
                             </div>
                             <div class="mb-2">
                                 <label class="form-etiket">Gelin T.C. Kimlik No</label>
-                                <input type="text" class="form-control" name="GelinTC" maxlength="11" minlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                <input type="text" class="form-control" name="GelinTC" maxlength="11" minlength="11" data-digits-only>
                             </div>
                             <div class="mb-2">
                                 <label class="form-etiket">Gelin Telefon No</label>
-                                <input type="tel" class="form-control" name="GelinTelefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                <input type="tel" class="form-control" name="GelinTelefon" maxlength="11" data-digits-only>
                             </div>
                             <div class="mb-2">
                                 <label class="form-etiket">Gelin Evi Adresi</label>
@@ -211,11 +212,11 @@
                             </div>
                             <div class="mb-2">
                                 <label class="form-etiket">Damat T.C. Kimlik No</label>
-                                <input type="text" class="form-control" name="DamatTC" maxlength="11" minlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                <input type="text" class="form-control" name="DamatTC" maxlength="11" minlength="11" data-digits-only>
                             </div>
                             <div class="mb-2">
                                 <label class="form-etiket">Damat Telefon No</label>
-                                <input type="tel" class="form-control" name="DamatTelefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                <input type="tel" class="form-control" name="DamatTelefon" maxlength="11" data-digits-only>
                             </div>
                             <div class="mb-2">
                                 <label class="form-etiket">Damat Evi Adresi</label>
@@ -243,9 +244,10 @@
 {
     foreach (var musteri in Model)
     {
-        decimal toplam = musteri.Rezervasyonlar?.Sum(r => r.ToplamUcret) ?? 0;
-        decimal kapora = musteri.Rezervasyonlar?.Sum(r => r.AlinanKapora) ?? 0;
+        decimal toplam = musteri.Rezervasyonlar?.Where(r=>r.IptalZamani==null).Sum(r => r.ToplamUcret) ?? 0;
+        decimal kapora = musteri.Rezervasyonlar?.Where(r=>r.IptalZamani==null).Sum(r => r.AlinanKapora) ?? 0;
         decimal kalan = toplam - kapora;
+        var ekAlacak = ((Dictionary<int,decimal>)ViewBag.EkAlacaklar).GetValueOrDefault(musteri.Id);
 
         <div class="modal fade" id="modal-@musteri.Id" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -272,19 +274,19 @@
                             <div class="row g-3 mb-4 p-3 rounded" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
                                 <div class="col-md-4">
                                     <div class="borc-ozet-kutu">
-                                        <div class="borc-baslik">Toplam Anlaşılan</div>
+                                        <div class="borc-baslik">Aktif çekim bedeli</div>
                                         <div class="borc-deger text-dark">@toplam.ToString("N2") ₺</div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="borc-ozet-kutu">
-                                        <div class="borc-baslik">Ödenen (Tahsilat)</div>
+                                        <div class="borc-baslik">Aktif çekim tahsilatı</div>
                                         <div class="borc-deger text-success">@kapora.ToString("N2") ₺</div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="borc-ozet-kutu">
-                                        <div class="borc-baslik">Kalan Borç</div>
+                                        <div class="borc-baslik">Çekimden kalan</div>
                                         <div class="borc-deger @(kalan > 0 ? "text-danger" : "text-success")">
                                             @(kalan > 0 ? kalan.ToString("N2") + " ₺" : "0,00 ₺ (Ödendi)")
                                         </div>
@@ -292,6 +294,9 @@
                                 </div>
                             </div>
 
+                            <div class="d-flex justify-content-between mb-3">
+                            <span>@if(ekAlacak>0){<span>Diğer alacak @ekAlacak.ToString("N2") ₺ · </span>}<strong>Toplam kalan @((kalan+ekAlacak).ToString("N2")) ₺</strong></span>
+                            <a href="/Mesaj/Yaz/@musteri.Id">Mesaj hazırla</a> <a href="/Panel/Ekstre?id=@musteri.Id">Ekstreyi aç →</a></div>
                             <ul class="nav nav-tabs mb-4" id="tab-@musteri.Id" role="tablist">
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link active fw-bold text-dark" data-bs-toggle="tab" data-bs-target="#genel-@musteri.Id" type="button" role="tab">
@@ -305,7 +310,7 @@
                                 </li>
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link fw-bold text-dark" data-bs-toggle="tab" data-bs-target="#organizasyon-@musteri.Id" type="button" role="tab">
-                                        Organizasyon &amp; Borç Detayı (@(musteri.Rezervasyonlar?.Count ?? 0))
+                                        Çekim &amp; Borç Detayı (@(musteri.Rezervasyonlar?.Count ?? 0))
                                     </button>
                                 </li>
                             </ul>
@@ -319,7 +324,7 @@
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-etiket">Telefon No *</label>
-                                            <input type="tel" class="form-control" name="Telefon" value="@musteri.Telefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                                            <input type="tel" class="form-control" name="Telefon" value="@musteri.Telefon" maxlength="11" data-digits-only required>
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-etiket">E-Posta Adresi</label>
@@ -342,11 +347,11 @@
                                             </div>
                                             <div class="mb-2">
                                                 <label class="form-etiket">Gelin T.C. Kimlik No</label>
-                                                <input type="text" class="form-control" name="GelinTC" value="@musteri.GelinTC" maxlength="11" minlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                <input type="text" class="form-control" name="GelinTC" value="@musteri.GelinTC" maxlength="11" minlength="11" data-digits-only>
                                             </div>
                                             <div class="mb-2">
                                                 <label class="form-etiket">Gelin Telefonu</label>
-                                                <input type="tel" class="form-control" name="GelinTelefon" value="@musteri.GelinTelefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                <input type="tel" class="form-control" name="GelinTelefon" value="@musteri.GelinTelefon" maxlength="11" data-digits-only>
                                             </div>
                                             <div class="mb-2">
                                                 <label class="form-etiket">Gelin Evi Adresi</label>
@@ -362,11 +367,11 @@
                                             </div>
                                             <div class="mb-2">
                                                 <label class="form-etiket">Damat T.C. Kimlik No</label>
-                                                <input type="text" class="form-control" name="DamatTC" value="@musteri.DamatTC" maxlength="11" minlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                <input type="text" class="form-control" name="DamatTC" value="@musteri.DamatTC" maxlength="11" minlength="11" data-digits-only>
                                             </div>
                                             <div class="mb-2">
                                                 <label class="form-etiket">Damat Telefonu</label>
-                                                <input type="tel" class="form-control" name="DamatTelefon" value="@musteri.DamatTelefon" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                <input type="tel" class="form-control" name="DamatTelefon" value="@musteri.DamatTelefon" maxlength="11" data-digits-only>
                                             </div>
                                             <div class="mb-2">
                                                 <label class="form-etiket">Damat Evi Adresi</label>
@@ -395,19 +400,19 @@
                                                 {
                                                     foreach (var rez in musteri.Rezervasyonlar)
                                                     {
-                                                        decimal rezKalan = rez.ToplamUcret - rez.AlinanKapora;
+                                                        decimal rezKalan = rez.KalanBakiye;
                                                         <tr>
-                                                            <td class="fw-semibold">@rez.BaslangicTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                                            <td class="fw-semibold">@(rez.IptalZamani!=null?"İptal · ":"")@rez.BaslangicTarihi.ToString("dd.MM.yyyy HH:mm")</td>
                                                             <td>@rez.SozlesmeDetayi — @(rez.Mekan != null ? rez.Mekan.MekanAdi : "-")</td>
                                                             <td>@(rez.Paket != null ? rez.Paket.PaketAdi : "Standart")</td>
                                                             <td class="fw-bold">@rez.ToplamUcret.ToString("N2") ₺</td>
                                                             <td class="text-success fw-semibold">@rez.AlinanKapora.ToString("N2") ₺</td>
-                                                            <td class="@(rezKalan > 0 ? "text-danger fw-bold" : "text-success fw-bold")">
+                                                            <td class="@(rez.IptalZamani!=null?"İptal":rezKalan > 0 ? "text-danger fw-bold" : "text-success fw-bold")">
                                                                 @(rezKalan > 0 ? rezKalan.ToString("N2") + " ₺" : "Ödendi")
                                                             </td>
                                                             <td class="text-center">
-                                                                <a href="/Rezervasyon/Index?seciliRezId=@rez.Id" class="btn btn-sm btn-primary">
-                                                                    Takvimde Aç
+                                                                <a href="/Takip/Is/@rez.Id" class="btn btn-sm btn-primary">
+                                                                    İşi aç
                                                                 </a>
                                                             </td>
                                                         </tr>
@@ -415,7 +420,7 @@
                                                 }
                                                 else
                                                 {
-                                                    <tr><td colspan="7" class="text-muted text-center py-3">Organizasyon kaydı bulunmuyor.</td></tr>
+                                                    <tr><td colspan="7" class="text-muted text-center py-3">Çekim kaydı bulunmuyor.</td></tr>
                                                 }
                                             </tbody>
                                         </table>
@@ -425,7 +430,7 @@
                         </div>
 
                         <div class="modal-footer border-top bg-light d-flex justify-content-between">
-                            <button type="submit" asp-action="Sil" asp-route-id="@musteri.Id" formnovalidate class="btn btn-outline-danger btn-sm" onclick="return confirm('Müşteriyi ve ona ait tüm kayıtları silmek istediğinize emin misiniz?');">
+                            <button type="submit" asp-action="Sil" asp-route-id="@musteri.Id" formnovalidate class="btn btn-outline-danger btn-sm" data-confirm="Müşteriyi arşive taşımak istediğinize emin misiniz?">
                                 <i class="fa-solid fa-trash me-1"></i> Sil
                             </button>
                             <div>
@@ -441,16 +446,5 @@
 }
 
 @section Scripts {
-    <script>
-        $(document).ready(function () {
-            var seciliMusteriId = '@ViewBag.SeciliMusteriId';
-            if (seciliMusteriId && seciliMusteriId !== '') {
-                var modalEl = document.querySelector('#modal-' + seciliMusteriId);
-                if (modalEl) {
-                    var myModal = new bootstrap.Modal(modalEl);
-                    myModal.show();
-                }
-            }
-        });
-    </script>
+    <script src="~/js/musteriler.js" asp-append-version="true" data-selected-id="@ViewBag.SeciliMusteriId"></script>
 }

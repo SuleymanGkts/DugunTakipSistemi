@@ -10,6 +10,6 @@ namespace DugunTakipSistemi.Models
         public int Id { get; set; }
 
         [Required]
-        public string MekanAdi { get; set; }
+        public string MekanAdi { get; set; } = string.Empty;
     }
 }

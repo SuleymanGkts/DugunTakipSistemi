@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using DugunTakipSistemi.Models; // Kendi namespace'ine göre burasý deðiþebilir
+using DugunTakipSistemi.Models; // Kendi namespace'ine gï¿½re burasï¿½ deï¿½iï¿½ebilir
 using Microsoft.AspNetCore.Authorization;
 [Authorize]
 public class HomeController : Controller
 {
     private readonly ILogger<HomeController> _logger;
-    private readonly ApplicationDbContext _context; // 1. DbContext'i tanýmlýyoruz
+    private readonly ApplicationDbContext _context; // 1. DbContext'i tanï¿½mlï¿½yoruz
 
-    // 2. Constructor (Yapýcý metot) ile dependency injection yapýyoruz
+    // 2. Constructor (Yapï¿½cï¿½ metot) ile dependency injection yapï¿½yoruz
     public HomeController(ILogger<HomeController> logger, ApplicationDbContext context)
     {
         _logger = logger;
@@ -21,7 +21,11 @@ public class HomeController : Controller
         var dun = bugun.AddDays(-1);
         var yarin = bugun.AddDays(1);
 
-        var aktifIsler = _context.Rezervasyonlar
+        var plan = _context.Rezervasyonlar.AsNoTracking().Where(x=>x.IptalZamani==null);
+        ViewBag.Hafta=plan.Count(x=>x.BaslangicTarihi>=DateTime.Now && x.BaslangicTarihi<bugun.AddDays(8));
+        ViewBag.Geciken=plan.Count(x=>(x.ToplamUcret>x.AlinanKapora && (x.Vade??x.BaslangicTarihi)<bugun)
+            || (x.FotografTeslim==null && x.FotografVade<bugun) || (x.AlbumTeslim==null && x.AlbumVade<bugun));
+        var aktifIsler = plan
             .Include(r => r.Mekan)
             .Include(r => r.Musteri)
             .Where(r => r.BaslangicTarihi.Date >= dun && r.BaslangicTarihi.Date <= yarin)

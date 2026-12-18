@@ -1,0 +1,7 @@
+@model List<Iz>
+@{ViewData["Title"]="İşlem geçmişi";List<DugunTakipSistemi.Controllers.Silinen> items=ViewBag.Silinen;}
+<div class="gp"><h2>Geri dönüşüm · @items.Count</h2>
+<div class="gp-card">@if(!items.Any()){<p>Silinen kayıt yok.</p>}
+@foreach(var x in items){<form class="gp-head" asp-action="GeriAl" asp-route-tip="@x.Tip" asp-route-id="@x.Id" method="post"><span>@x.Tip #@x.Id · @x.Ozet</span><button class="btn btn-outline-dark" data-confirm="Kayıt ve bağlı bakiyeler geri alınsın mı?">Geri al</button></form>}</div>
+<h3>Son 300 işlem</h3><div class="gp-card"><table><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>Kayıt</th><th>İşlem</th></tr></thead><tbody>
+@foreach(var i in Model){<tr><td>@i.Zaman.ToString("dd.MM.yyyy HH:mm:ss")</td><td>@i.Kullanici</td><td>@i.Kayit</td><td>@i.Islem</td></tr>}</tbody></table></div></div>

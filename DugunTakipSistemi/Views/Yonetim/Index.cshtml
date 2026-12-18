@@ -1,0 +1,43 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration SunucuAyar
+@model Firma
+@inject SmsAyar Sms
+@{ViewData["Title"]="Firma ayarları";List<Hesap> users=ViewBag.Hesaplar;List<System.IO.FileInfo> backups=ViewBag.Yedekler;}
+<div class="gp"><div class="gp-head"><h2>Firma ve sözleşme şablonu</h2><a href="/Yonetim/Gecmis">İşlem geçmişi ve silinenler →</a></div>
+@if(Lisans.Gerekli){
+<details class="gp-card" open="@(!Lisans.Aktif)"><summary>Lisans · @(Lisans.Bitis==DateTime.MaxValue.Date?"Süresiz":Lisans.Bitis?.ToString("dd.MM.yyyy")??"Etkinleştirme gerekli")</summary>
+<p class="mt-3">Cihaz kodu <code>@Lisans.Cihaz</code></p>
+<form asp-action="Etkinlestir" method="post" class="gp-form"><label>Lisans kodu<input name="kod" required maxlength="1024"></label><button class="btn btn-primary">Etkinleştir</button></form></details>}
+<form class="gp-card gp-edit" method="post" asp-action="FirmaKaydet" enctype="multipart/form-data">
+<label>Firma unvanı<input asp-for="Unvan" required></label><label>Logo · PNG veya JPEG, en fazla 500 KB<input type="file" name="logo" accept=".jpg,.jpeg,.png"></label>
+<label>Telefon, adres ve firma bilgileri<textarea asp-for="Iletisim"></textarea></label>
+<label class="wide">Yeni sözleşmelerin başlangıç metni<textarea asp-for="Metin" rows="10" required></textarea></label>
+<div class="wide"><button class="btn btn-primary">Ayarları kaydet</button> <button name="ornek" value="true" class="btn btn-outline-secondary" data-confirm="Şablon örnek metinle değiştirilsin mi?">Örnek metne dön</button></div></form>
+<h3>Kullanıcılar</h3>
+<div class="gp-card">
+<p>Yönetici tüm işlemleri yönetir. Personel kayıt ve tahsilat yapabilir. Okuyucu yalnızca görüntüler.</p>
+@foreach(var u in users){
+<form class="gp-head" asp-action="Durum" asp-route-id="@u.Id" method="post"><b>@u.Ad · @u.Rol · @(u.Aktif?"Aktif":"Pasif")</b>@if(u.Ad!=User.Identity?.Name){<button class="btn btn-sm btn-outline-dark">@(u.Aktif?"Erişimi kapat":"Etkinleştir")</button>}</form>}
+<form class="gp-form" asp-action="Kullanici" method="post"><label>Yeni kullanıcı<input name="ad" required></label><label>Parola · en az 12 karakter<input type="password" name="parola" autocomplete="new-password" minlength="12" required></label><label>Yetki<select name="rol"><option>Okuyucu</option><option>Personel</option><option value="Admin">Yönetici</option></select></label><button class="btn btn-primary">Kullanıcı ekle</button></form></div>
+<details id="sms" class="gp-card"><summary>SMS · Netgsm @(Sms.Oku()==null?"bağlı değil":"ayarlandı")</summary>
+<p class="mt-2">API yetkili alt kullanıcı bilgilerini girin. Ana hesap parolanızı kullanmayın. SMS için internet ve bakiye gerekir. <a href="https://bilgibankasi.netgsm.com.tr/toplu-sms/api-ile-sms" target="_blank" rel="noopener noreferrer">Netgsm kurulum adımları</a></p>
+<form class="gp-edit" asp-controller="Mesaj" asp-action="Ayarla" method="post" autocomplete="off">
+<label>Abone numarası<input name="kod" required></label><label>API şifresi<input type="password" name="sifre" autocomplete="new-password" required></label>
+<label>Onaylı SMS başlığı<input name="baslik" required></label><button class="btn btn-primary">Kaydet</button>
+@if(Sms.Oku()!=null){<button class="btn btn-outline-danger" formnovalidate name="sil" value="true" data-confirm="Bağlantı kaldırılsın mı?">Bağlantıyı kaldır</button>}</form></details>
+<details class="gp-card"><summary>Harici yedek · @Harici.Bilgi</summary>
+<p>Yalnızca size ait şifreli harici diski seçin. İlk kopya hemen alınır. Uygulama açıkken günlük yedek ve elle alınan yedekler kopyalanır. Disk takılı değilse son yedek saatlik kontrolde tekrar denenir.</p>
+<form class="gp-form" method="post" asp-action="HariciDisk"><select name="disk" required><option value="">Hedef disk</option>
+@foreach(var d in Harici.Diskler()){<option>@d</option>}</select><button class="btn btn-primary">Bağla ve yedekle</button><button class="btn btn-light" name="kapat" value="true" formnovalidate>Kopyalamayı kapat</button></form></details>
+<h3>Yerel SQL yedekleri</h3>
+<div class="gp-card"><p>Uygulamanın açık olduğu günlerde otomatik yedek alınır. Yedekleri ayrıca güvenli bir harici diskte saklayın. Eski yüklemeler için wwwroot/uploads klasörünü ayrıca koruyun.</p>
+<form asp-action="Yedekle" method="post"><button class="btn btn-outline-primary">Şimdi yedekle ve doğrula</button></form>
+@if(backups.Count>0){<p class="my-3">@backups[0].DirectoryName</p>}
+@foreach(var b in backups.Take(20)){
+<details><summary>@b.Name · @((b.Length/1048576d).ToString("N1")) MB</summary>
+@if(System.IO.File.Exists(b.FullName+".20261215175137_StudyoAkisi")){
+<p>Diğer kullanıcıların oturumlarını kapatın. Bu işlem mevcut veriyi seçilen yedekle değiştirir. Önce ek yedek alınır.</p>
+@if(string.IsNullOrWhiteSpace(SunucuAyar["Studyo:Domain"])){
+<form method="post" asp-action="Yukle" class="gp-form"><input name="ad" type="hidden" value="@b.Name"><label>GERİ YÜKLE yazın<input name="onay" required></label><label>Yönetici parolası<input name="parola" type="password" required></label><button class="btn btn-danger" data-confirm="Tüm veritabanı bu yedeğe döndürülsün mü?">Geri yükle</button></form>
+}else{<small>Geri yüklemek için sunucuda bakım modu gerekir.</small>}
+}else{<p>Eski sürüm veya doğrulanmamış yedek. Otomatik geri yükleme kapalı.</p>}</details>}
+</div></div>

@@ -2,7 +2,7 @@
 
 namespace DugunTakipSistemi.Models
 {
-    public class ApplicationDbContext : DbContext
+    public partial class ApplicationDbContext : DbContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
@@ -25,7 +25,13 @@ namespace DugunTakipSistemi.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            Configure(modelBuilder);
+            Studyo(modelBuilder);
 
+            modelBuilder.Entity<Personel>().Property(p=>p.GunlukUcret).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<Tedarikci>().Property(p=>p.Bakiye).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<FinansHareket>().Property(p=>p.Tutar).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<Teklif>().Property(p=>p.Fiyat).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<Mekan>().ToTable("Mekanlar");
 
             modelBuilder.Entity<Paket>().Property(p => p.Fiyat).HasColumnType("decimal(18,2)");

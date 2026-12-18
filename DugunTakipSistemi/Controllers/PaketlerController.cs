@@ -52,11 +52,13 @@ namespace DugunTakipSistemi.Controllers
         }
 
         // Paketi Silme İşlemi
+        [HttpPost]
         public IActionResult Sil(int id)
         {
             var paket = _context.Paketler.Find(id);
             if (paket != null)
             {
+                if(_context.Rezervasyonlar.Any(x=>x.PaketId==id)){TempData["Bilgi"]="Rezervasyona bağlı paket kaldırılamaz.";return RedirectToAction("Index");}
                 _context.Paketler.Remove(paket);
                 _context.SaveChanges();
             }

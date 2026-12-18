@@ -1,12 +1,16 @@
-﻿<div class="card shadow-sm border-0 mt-4">
+﻿@{ ViewData["Title"]="Gösterge paneli"; }
+
+<div class="d-flex flex-wrap gap-3 mt-2 small"><a href="/Takip?filtre=hafta">Önümüzdeki 7 gün ve bugün · @ViewBag.Hafta çekim</a>
+@if(ViewBag.Geciken>0){<a class="text-danger" href="/Takip?filtre=geciken">Geciken ödeme veya teslim · @ViewBag.Geciken iş</a>}</div>
+<div class="card shadow-sm border-0 mt-3">
     <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
-        <h5 class="mb-0"><i class="fa-solid fa-calendar-day me-2"></i>Günlük Operasyon Paneli</h5>
+        <h5 class="mb-0"><i class="fa-solid fa-calendar-day me-2"></i>Günlük çekimler</h5>
 
         <!-- DÜN, BUGÜN, YARIN FİLTRELEME BUTONLARI -->
         <div class="btn-group" role="group">
-            <button type="button" class="btn btn-outline-light btn-sm" onclick="filtrele('dun')">Dün</button>
-            <button type="button" class="btn btn-light btn-sm active" onclick="filtrele('bugun')">Bugün</button>
-            <button type="button" class="btn btn-outline-light btn-sm" onclick="filtrele('yarin')">Yarın</button>
+            <button type="button" class="btn btn-outline-light btn-sm" data-click="filtrele" data-day="dun">Dün</button>
+            <button type="button" class="btn btn-light btn-sm active" data-click="filtrele" data-day="bugun">Bugün</button>
+            <button type="button" class="btn btn-outline-light btn-sm" data-click="filtrele" data-day="yarin">Yarın</button>
         </div>
     </div>
     <div class="card-body">
@@ -16,9 +20,9 @@
                     <tr>
                         <th>Tarih / Gün</th>
                         <th>Saat</th>
-                        <th>Mekan / Plato</th>
-                        <th>Gelin & Damat</th>
-                        <th>İşletme Notu / Açıklama</th>
+                        <th>Çekim yeri</th>
+                        <th>Müşteri / Çift</th>
+                        <th>Çekim notu</th>
                     </tr>
                 </thead>
                 <tbody id="operasyonTabloGovdesi">
@@ -52,21 +56,16 @@
 
                             <tr class="@satirClass" data-gun="@veriGunu">
                                 <td class="fw-bold">@Html.Raw(rozet) <br><small class="text-muted">@item.BaslangicTarihi.ToString("dd.MM.yyyy")</small></td>
-                                <td><i class="fa-regular fa-clock me-1 text-danger"></i><strong>@item.BaslangicTarihi.ToString("HH:mm")</strong></td>
+                                <td><i class="fa-regular fa-clock me-1 text-danger"></i><strong><a href="/Takip/Is/@item.Id">@item.BaslangicTarihi.ToString("HH:mm") – @item.BitisTarihi.ToString("HH:mm")</a></strong></td>
                                 <td><i class="fa-solid fa-location-dot me-1 text-success"></i>@(item.Mekan != null ? item.Mekan.MekanAdi : "Mekan Belirtilmemiş")</td>
-                                <td>@(item.Musteri != null ? item.Musteri.GelinAdSoyad + " & " + item.Musteri.DamatAdSoyad : "İsim Yok")</td>
+                                <td>@(item.Musteri != null ? (string.IsNullOrWhiteSpace(item.Musteri.GelinAdSoyad+item.Musteri.DamatAdSoyad)?item.Musteri.AdSoyad:string.Join(" & ",new[]{item.Musteri.GelinAdSoyad,item.Musteri.DamatAdSoyad}.Where(n=>!string.IsNullOrWhiteSpace(n)))) : "İsim Yok")</td>
                                 <td>
                                     <span class="text-dark">@(string.IsNullOrEmpty(item.Notlar) ? "Not girilmemiş." : item.Notlar)</span>
                                 </td>
                             </tr>
                         }
                     }
-                    else
-                    {
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Kayıtlı herhangi bir organizasyon bulunmuyor.</td>
-                        </tr>
-                    }
+                    <tr id="bosGun" hidden><td colspan="5" class="text-center text-muted py-4">Bu gün için çekim yok.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -74,47 +73,4 @@
 </div>
 
 <!-- ANLIK FİLTRELEME İÇİN JAVASCRIPT -->
-<script>
-    function filtrele(secilenGun) {
-        // Butonların aktiflik (active) sınıflarını düzenle
-        var butonlar = document.querySelectorAll('.btn-group .btn');
-        butonlar.forEach(b => {
-            b.classList.remove('btn-light', 'active');
-            b.classList.add('btn-outline-light');
-        });
-
-        event.target.classList.remove('btn-outline-light');
-        event.target.classList.add('btn-light', 'active');
-
-        // Tablodaki satırları süz
-        var satirlar = document.querySelectorAll('.is-satiri');
-        var gosterilenSayac = 0;
-
-        satirlar.forEach(satir => {
-            var satirGunu = satir.getAttribute('data-gun');
-            if (satirGunu === secilenGun) {
-                satir.style.display = '';
-                gosterilenSayac++;
-            } else {
-                satir.style.display = 'none';
-            }
-        });
-    }
-
-    // Sayfa ilk açıldığında otomatik olarak "Bugün" seçili gelsin ve sadece bugün gösterilsin
-    document.addEventListener("DOMContentLoaded", function() {
-        filtreleIlkAcilis('bugun');
-    });
-
-    function filtreleIlkAcilis(secilenGun) {
-        var satirlar = document.querySelectorAll('.is-satiri');
-        satirlar.forEach(satir => {
-            var satirGunu = satir.getAttribute('data-gun');
-            if (satirGunu === secilenGun) {
-                satir.style.display = '';
-            } else {
-                satir.style.display = 'none';
-            }
-        });
-    }
-</script>         
+<script src="~/js/home.js" asp-append-version="true"></script>

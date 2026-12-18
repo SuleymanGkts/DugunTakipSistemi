@@ -1,0 +1,16 @@
+@model FinansHareket
+@{ViewData["Title"]=Model.Tur+" kaydı";}
+<div class="gp"><partial name="_FinansNav"/>
+<h2>@Model.Tur · @(Model.Id>0?"Kaydı düzenle":"Yeni kayıt")</h2>
+<form asp-action="Kaydet" method="post" enctype="multipart/form-data" class="gp-card gp-edit">
+<div class="text-danger" asp-validation-summary="All"></div>
+<input asp-for="Id" type="hidden"><input asp-for="Tur" type="hidden">
+<label>Tarih<input asp-for="Tarih" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" required></label>
+<label>Tutar (₺)<input name="Tutar" type="number" step=".01" min=".01" required value="@(Model.Tutar>0?Model.Tutar.ToString(System.Globalization.CultureInfo.InvariantCulture):"")"></label>
+<label>Kategori<input asp-for="Kategori" list="kategoriler" placeholder="Seçin veya yazın" required></label>
+<datalist id="kategoriler">@foreach(var x in new[]{"Personel","Elektrik","Malzeme","Kira","Yemek","Bakım","Ulaşım","Hizmet","Diğer"}){<option value="@x"></option>}</datalist>
+<label>Ödeme kanalı<select asp-for="Yontem"><option>Nakit</option><option>Banka</option><option>Kredi Kartı</option><option>Diğer</option></select></label>
+<label>Kişi veya firma<input asp-for="MuhatapIsim"></label><label>Fiş / fatura · PDF, JPEG, PNG, en fazla 10 MB<input name="fis" type="file" accept=".jpg,.jpeg,.pdf,.png"></label>
+<label class="wide">Açıklama<textarea asp-for="Aciklama" rows="3" required></textarea></label>
+<div><button class="btn btn-primary">Kaydet</button> <a class="btn" href="/Kasa?tur=@(Model.Tur=="Gider"?"Gider":"Gelir")">Vazgeç</a></div>
+</form></div>

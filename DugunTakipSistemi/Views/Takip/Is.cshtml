@@ -1,0 +1,43 @@
+@model Rezervasyon
+@using DugunTakipSistemi.Controllers
+@{ViewData["Title"]="Çekim detayı";List<FinansHareket> iadeler=ViewBag.Iadeler;var iade=iadeler.Sum(x=>x.Tutar);var aktif=Model.IptalZamani==null;}
+<div class="gp mx-auto" style="max-width:880px">
+<a href="/Takip">← İş takibi</a>
+<div class="gp-head"><h2>@Model.Musteri.AdSoyad</h2>
+<div><a href="/Mesaj/Yaz/@Model.MusteriId?rez=@Model.Id" class="btn btn-primary">Mesaj hazırla</a> <a href="/Panel/Ekstre?id=@Model.MusteriId" class="btn btn-outline-secondary">Ekstre</a></div></div>
+<p>@Model.BaslangicTarihi.ToString("dd MMMM yyyy · HH:mm") · @Model.Mekan?.MekanAdi · @Model.Paket?.PaketAdi</p>
+<div class="gp-card gp-head"><span>@(aktif?"Net tahsilat":"Brüt tahsilat") <b>@Model.AlinanKapora.ToString("N2") ₺</b></span>
+@if(aktif){<span>Kalan <b>@Model.KalanBakiye.ToString("N2") ₺</b></span><a href="/Rezervasyon?seciliRezId=@Model.Id">Çekim ve ödeme →</a>}
+else{<span>İade @iade.ToString("N2") ₺</span><span>Alıkonulan @((Model.AlinanKapora-iade).ToString("N2")) ₺</span>}</div>
+@if(aktif){
+<form method="post" asp-action="Kaydet" asp-route-id="@Model.Id" class="gp-card gp-edit">
+<input type="hidden" name="surum" value="@KayitSurumu.Kod(Model)">
+<label class="wide">Aşama<select name="asama">@foreach(var a in TakipController.Asamalar){<option selected="@(a==Model.Asama)">@a</option>}</select></label>
+<label>Fotoğraf teslim planı<input type="date" name="foto" value="@Model.FotografVade?.ToString("yyyy-MM-dd")"></label>
+<label>Albüm teslim planı · varsa<input type="date" name="album" value="@Model.AlbumVade?.ToString("yyyy-MM-dd")"></label>
+<label><span><input style="width:auto" type="checkbox" name="fotoVerildi" value="true" checked="@(Model.FotografTeslim!=null)"> Fotoğraf verildi @Model.FotografTeslim?.ToString("dd.MM.yyyy")</span></label>
+<label><span><input style="width:auto" type="checkbox" name="albumVerildi" value="true" checked="@(Model.AlbumTeslim!=null)"> Albüm verildi @Model.AlbumTeslim?.ToString("dd.MM.yyyy")</span></label>
+<div class="wide"><button class="btn btn-primary">Kaydet</button> <small>“Teslim edildi” seçimi planlanan tüm teslimleri tamamlar.</small></div></form>
+}else{
+<p>İptal · @Model.IptalZamani?.ToString("dd.MM.yyyy") · @Model.IptalNedeni</p>
+}
+@foreach(var f in iadeler){<p>@f.Tarih.ToShortDateString() · @f.Aciklama · @f.Tutar.ToString("N2") ₺ · @f.Yontem</p>}
+@if(aktif && User.IsInRole("Admin") && Model.AlinanKapora>0){
+<details class="gp-card"><summary class="text-primary">Para iadesi · çekim devam etsin</summary>
+<form method="post" asp-action="Iade" asp-route-id="@Model.Id" class="gp-edit mt-3">
+<input type="hidden" name="onceki" value="@iade.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+<input type="hidden" name="tahsilat" value="@Model.AlinanKapora.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+<label>İade tutarı (₺)<input type="number" name="tutar" min="0.01" max="@Model.AlinanKapora.ToString(System.Globalization.CultureInfo.InvariantCulture)" step=".01" required></label>
+<label>Kanal<select name="kanal"><option>Nakit</option><option>Banka</option><option>Kredi Kartı</option></select></label>
+<label class="wide">İade nedeni<input name="neden" required maxlength="300"></label>
+<button class="btn btn-primary" data-confirm="İade kasa çıkışı olarak kaydedilecek. Çekim devam edecek. Onaylıyor musunuz?">İadeyi kaydet</button></form></details>}
+@if(User.IsInRole("Admin") && (aktif || iade<Model.AlinanKapora)){
+<details class="gp-card"><summary class="text-danger">@(aktif?"Çekimi iptal et":"Ek iade kaydet")</summary>
+<form method="post" asp-action="Iptal" asp-route-id="@Model.Id" class="gp-edit mt-3">
+<input type="hidden" name="iptal" value="@(aktif?"true":"false")"><input type="hidden" name="onceki" value="@iade.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+<label class="wide">Neden<input name="neden" required maxlength="300"></label>
+<label>İade edilen tutar (₺)<input type="number" name="tutar" min="0" step=".01" required></label>
+<label>Kanal<select name="kanal"><option>Nakit</option><option>Banka</option><option>Kredi Kartı</option></select></label>
+<p class="wide">En fazla @((aktif?Model.AlinanKapora:Model.AlinanKapora-iade).ToString("N2")) ₺. Bu işlem banka transferi yapmaz. İptal kalan borcu kapatır. Para verilmediyse 0 girin.</p>
+<button class="btn btn-outline-danger" data-confirm="İşlem geri alınamaz. Tutarı ve müşteriyi doğruladınız mı?">@(aktif?"İptali onayla":"İadeyi kaydet")</button></form></details>}
+</div>

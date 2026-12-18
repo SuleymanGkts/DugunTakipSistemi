@@ -23,17 +23,12 @@ namespace DugunTakipSistemi.Controllers
                     .ThenInclude(r => r.Paket)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(aramaParametresi))
-            {
-                sorgu = sorgu.Where(m =>
-                    m.AdSoyad.Contains(aramaParametresi) ||
-                    m.Telefon.Contains(aramaParametresi) ||
-                    (m.GelinAdSoyad != null && m.GelinAdSoyad.Contains(aramaParametresi)) ||
-                    (m.DamatAdSoyad != null && m.DamatAdSoyad.Contains(aramaParametresi)));
-            }
+            var musteriler = sorgu.OrderByDescending(m => m.Id).AsEnumerable().Where(m => Arama.Eslesir(m, aramaParametresi)).ToList();
 
-            var musteriler = sorgu.OrderByDescending(m => m.Id).ToList();
-
+            ViewBag.EkAlacaklar = _context.FinansHareketler.AsNoTracking()
+                .Where(x=>x.Tur=="Manuel Alacak" && x.MusteriId!=null)
+                .GroupBy(x=>x.MusteriId!.Value).Select(g=>new {Id=g.Key, Tutar=g.Sum(x=>x.Tutar)})
+                .ToDictionary(x=>x.Id,x=>x.Tutar);
             ViewBag.Arama = aramaParametresi;
             ViewBag.SeciliMusteriId = seciliMusteriId;
 
@@ -42,9 +37,9 @@ namespace DugunTakipSistemi.Controllers
 
         // YENİ MÜŞTERİ EKLEME İŞLEMİ
         [HttpPost]
-        public IActionResult Ekle(Musteri yeniMusteri)
+        public IActionResult Ekle([Bind("AdSoyad,Telefon,Email,Adres,GelinAdSoyad,GelinTelefon,GelinTC,GelinAdres,DamatAdSoyad,DamatTelefon,DamatTC,DamatAdres,Notlar")] Musteri yeniMusteri)
         {
-            if (yeniMusteri != null && !string.IsNullOrWhiteSpace(yeniMusteri.AdSoyad))
+            if (yeniMusteri != null && !string.IsNullOrWhiteSpace(yeniMusteri.Telefon) && !string.IsNullOrWhiteSpace(yeniMusteri.AdSoyad))
             {
                 _context.Musteriler.Add(yeniMusteri);
                 _context.SaveChanges();
@@ -57,7 +52,7 @@ namespace DugunTakipSistemi.Controllers
         public IActionResult Guncelle(Musteri guncelVeri)
         {
             var musteri = _context.Musteriler.Find(guncelVeri.Id);
-            if (musteri != null)
+            if (musteri != null && !string.IsNullOrWhiteSpace(guncelVeri.AdSoyad) && !string.IsNullOrWhiteSpace(guncelVeri.Telefon))
             {
                 musteri.AdSoyad = guncelVeri.AdSoyad;
                 musteri.Telefon = guncelVeri.Telefon;
@@ -86,6 +81,9 @@ namespace DugunTakipSistemi.Controllers
 
             if (musteri != null)
             {
+                if(musteri.Rezervasyonlar.Any()||_context.FinansHareketler.Any(x=>x.MusteriId==id)){
+                    TempData["Bilgi"]="Rezervasyonu veya finans kaydı olan müşteri silinemez.";return RedirectToAction("Index");
+                }
                 _context.Musteriler.Remove(musteri);
                 _context.SaveChanges();
             }

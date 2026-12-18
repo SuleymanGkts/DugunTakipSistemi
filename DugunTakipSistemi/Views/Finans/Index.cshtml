@@ -4,7 +4,7 @@
     int buAy = DateTime.Today.Month;
 }
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link rel="stylesheet" href="/lib/fa/css/all.min.css" />
 
 <style>
     :root {
@@ -215,17 +215,19 @@
     }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3"><partial name="_FinansNav"/>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <h4 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-building-columns me-2 text-secondary"></i> Finans ve Muhasebe Yönetimi</h4>
+            <h4 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-building-columns me-2 text-secondary"></i> Genel bakış · Tüm dönemler</h4>
+            <small class="text-muted">Net hareket, tahsilatlar ve ek gelirlerden ödenen giderler düşülerek hesaplanır. Bekleyen alacaklar dahil değildir.</small>
+            @if(ViewBag.Uyumsuz>0){<div class="alert alert-warning mt-2">@ViewBag.Uyumsuz çekimin tahsilatları ile bakiyesi uyuşmuyor. Ödeme geçmişini kontrol edin.</div>}
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <button class="corp-btn corp-btn-success shadow-sm" onclick="odemeAlModalAc()"><i class="fa-solid fa-hand-holding-dollar"></i> Müşteriden Ödeme Al</button>
-            <button class="corp-btn corp-btn-danger shadow-sm" onclick="islemModalAc('Gider')"><i class="fa-solid fa-file-invoice"></i> Gider Kaydı Ekle</button>
-            <button class="corp-btn corp-btn-primary shadow-sm" onclick="islemModalAc('Ek Gelir')"><i class="fa-solid fa-plus"></i> Ek Gelir Kaydı</button>
-            <button class="corp-btn corp-btn-outline shadow-sm" onclick="islemModalAc('Manuel Alacak')"><i class="fa-solid fa-file-contract"></i> Dış Alacak / Borçlu Ekle</button>
+            <button class="corp-btn corp-btn-success shadow-sm" data-click="odemeAlModalAc"><i class="fa-solid fa-hand-holding-dollar"></i> Müşteriden Ödeme Al</button>
+            <a class="corp-btn corp-btn-danger shadow-sm" href="/Kasa/Kayit?tur=Gider">+ Gider kaydı ekle</a>
+            <a class="corp-btn corp-btn-primary shadow-sm" href="/Kasa/Kayit?tur=Gelir">+ Ek gelir kaydı</a>
+            <button class="corp-btn corp-btn-outline shadow-sm" data-click="islemModalAc" data-type="Manuel Alacak"><i class="fa-solid fa-file-contract"></i> Dış Alacak / Borçlu Ekle</button>
             <button class="corp-btn corp-btn-outline shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTedarikciEkle"><i class="fa-solid fa-truck-field"></i> Yeni Tedarikçi</button>
         </div>
     </div>
@@ -234,14 +236,14 @@
     <div class="row g-3 mb-4">
         <div class="col-md">
             <div class="stat-card" style="border-left: 4px solid #334155;">
-                <div class="stat-title">Toplam Organizasyon</div>
+                <div class="stat-title">Toplam Çekim</div>
                 <div class="stat-value text-dark">@ViewBag.ToplamRezervasyon</div>
                 <div class="stat-icon" style="background:#f1f5f9; color:#334155;"><i class="fa-solid fa-calendar-check"></i></div>
             </div>
         </div>
         <div class="col-md">
             <div class="stat-card" style="border-left: 4px solid #15803d;">
-                <div class="stat-title">Kasaya Giren Toplam Gelir</div>
+                <div class="stat-title">Toplam giriş</div>
                 <div class="stat-value text-success">@((ViewBag.ToplamGelir ?? 0).ToString("N2")) TL</div>
                 <div class="stat-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-arrow-trend-up"></i></div>
             </div>
@@ -255,15 +257,15 @@
         </div>
         <div class="col-md">
             <div class="stat-card" style="border-left: 4px solid #b91c1c;">
-                <div class="stat-title">Toplam Gider</div>
+                <div class="stat-title">Toplam çıkış</div>
                 <div class="stat-value text-danger">@((ViewBag.ToplamGider ?? 0).ToString("N2")) TL</div>
                 <div class="stat-icon" style="background:#fee2e2; color:#b91c1c;"><i class="fa-solid fa-arrow-trend-down"></i></div>
             </div>
         </div>
         <div class="col-md">
             <div class="stat-card" style="border-left: 4px solid #1e293b;">
-                <div class="stat-title">Net Kasa (Kâr)</div>
-                <div class="stat-value @(ViewBag.NetKar >= 0 ? "text-success" : "text-danger")">@((ViewBag.NetKar ?? 0).ToString("N2")) TL</div>
+                <a class="stat-title" href="/Kasa?tur=Kasa">Net kasa hareketi ↗</a>
+                <div class="stat-value @(ViewBag.NetHareket >= 0 ? "text-success" : "text-danger")">@((ViewBag.NetHareket ?? 0).ToString("N2")) TL</div>
                 <div class="stat-icon" style="background:#f1f5f9; color:#1e293b;"><i class="fa-solid fa-scale-balanced"></i></div>
             </div>
         </div>
@@ -277,9 +279,9 @@
                     <span><i class="fa-solid fa-calendar-days me-2 text-secondary"></i> Dönem Özeti</span>
 
                     <div class="d-flex align-items-center gap-2">
-                        <input type="date" id="filtreGun" class="form-control form-control-sm" style="width: 135px; display:none;" onchange="donemYenile()">
+                        <input type="date" id="filtreGun" class="form-control form-control-sm" style="width: 135px; display:none;" data-change="donemYenile">
 
-                        <select id="filtreAy" class="form-select form-select-sm" style="width: 110px;" onchange="donemYenile()">
+                        <select id="filtreAy" class="form-select form-select-sm" style="width: 110px;" data-change="donemYenile">
                             <!option value="1" @(buAy == 1 ? "selected" : "")>Ocak</!option>
                             <!option value="2" @(buAy == 2 ? "selected" : "")>Şubat</!option>
                             <!option value="3" @(buAy == 3 ? "selected" : "")>Mart</!option>
@@ -294,7 +296,7 @@
                             <!option value="12" @(buAy == 12 ? "selected" : "")>Aralık</!option>
                         </select>
 
-                        <select id="filtreYil" class="form-select form-select-sm" style="width: 85px;" onchange="donemYenile()">
+                        <select id="filtreYil" class="form-select form-select-sm" style="width: 85px;" data-change="donemYenile">
                             @for (int y = buYil - 2; y <= buYil + 1; y++)
                             {
                                 <!option value="@y" @(y == buYil ? "selected" : "")>@y</!option>
@@ -302,9 +304,9 @@
                         </select>
 
                         <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-outline-secondary donem-btn" onclick="donemTipDegistir('Gunluk', this)">Günlük</button>
-                            <button type="button" class="btn btn-dark donem-btn active" onclick="donemTipDegistir('Aylik', this)">Aylık</button>
-                            <button type="button" class="btn btn-outline-secondary donem-btn" onclick="donemTipDegistir('Yillik', this)">Yıllık</button>
+                            <button type="button" class="btn btn-outline-secondary donem-btn" data-period="Gunluk">Günlük</button>
+                            <button type="button" class="btn btn-dark donem-btn active" data-period="Aylik">Aylık</button>
+                            <button type="button" class="btn btn-outline-secondary donem-btn" data-period="Yillik">Yıllık</button>
                         </div>
                     </div>
                 </div>
@@ -334,9 +336,9 @@
                 </div>
 
                 <div class="px-4 py-3 bg-light border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted small"><i class="fa-solid fa-circle-info me-1"></i> Seçili dönemde <strong id="donemIslemSayisi">0</strong> kasa hareketi bulunuyor.</span>
-                    <button class="btn btn-sm btn-outline-dark fw-semibold" onclick="$('#modalDonemHareketleri').modal('show')">
-                        <i class="fa-solid fa-list-check me-1"></i> Dönem Hareketlerini Gör
+                    <a class="small" id="donemKasa">Kasada göster · <strong id="donemIslemSayisi">0</strong> işlem ↗</a>
+                    <button class="btn btn-sm btn-outline-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#modalDonemHareketleri">
+                        <i class="fa-solid fa-list-check me-1"></i> Hızlı bakış
                     </button>
                 </div>
             </div>
@@ -345,7 +347,7 @@
         <div class="col-lg-6">
             <div class="panel-box h-100">
                 <div class="panel-header">
-                    <span><i class="fa-solid fa-hand-holding-dollar text-primary me-2"></i> Bekleyen Alacaklar</span>
+                    <span id="alacaklar"><i class="fa-solid fa-hand-holding-dollar text-primary me-2"></i> Bekleyen Alacaklar</span>
                     <span class="badge bg-primary rounded-pill">Toplam: @((ViewBag.BekleyenOdemeler ?? 0).ToString("N2")) ₺</span>
                 </div>
                 <div style="overflow-y: auto; max-height: 250px;">
@@ -361,7 +363,7 @@
                                 alacakVar = true;
                                 <div class="data-row">
                                     <div>
-                                        <div class="r-title">@b.GorunenIsim <span class="badge bg-light text-dark border ms-1">Organizasyon Borcu</span></div>
+                                        <div class="r-title">@b.GorunenIsim <span class="badge bg-light text-dark border ms-1">Çekim Borcu</span></div>
                                         <div class="r-sub">Toplam: <strong>@b.ToplamBorc.ToString("N0") ₺</strong> | Ödenen: <span class="text-success">@b.Odenen.ToString("N0") ₺</span></div>
                                     </div>
                                     <div class="d-flex align-items-center gap-3">
@@ -369,7 +371,7 @@
                                             <div class="small text-muted" style="font-size:0.7rem;">KALAN ALACAK</div>
                                             <div class="r-amount text-danger">@b.Kalan.ToString("N2") ₺</div>
                                         </div>
-                                        <button class="btn btn-sm btn-success fw-semibold" onclick="hizliOdemeAl(@b.MusteriId, @b.Kalan.ToString(System.Globalization.CultureInfo.InvariantCulture))">Tahsil Et</button>
+                                        <button class="btn btn-sm btn-success fw-semibold" data-click="hizliOdemeAl" data-id="@b.MusteriId" data-amount="@b.Kalan.ToString(System.Globalization.CultureInfo.InvariantCulture)">Tahsil Et</button>
                                     </div>
                                 </div>
                             }
@@ -391,8 +393,8 @@
                                         <div class="small text-muted" style="font-size:0.7rem;">ALACAK TUTARI</div>
                                         <div class="r-amount text-danger">@a.Tutar.ToString("N2") ₺</div>
                                     </div>
-                                    <button class="btn btn-sm btn-success fw-semibold" onclick="manuelAlacakTahsilModal(@a.Id, '@kIsim', @a.Tutar.ToString(System.Globalization.CultureInfo.InvariantCulture))">Tahsil Et</button>
-                                    <button class="btn btn-sm btn-light border text-danger" onclick="hareketSil(@a.Id, false)" title="Kaydı Sil"><i class="fa-solid fa-trash"></i></button>
+                                    <button class="btn btn-sm btn-success fw-semibold" data-click="manuelAlacakTahsilModal" data-id="@a.Id" data-name="@kIsim" data-amount="@a.Tutar.ToString(System.Globalization.CultureInfo.InvariantCulture)">Tahsil Et</button>
+                                    <button class="btn btn-sm btn-light border text-danger" data-click="hareketSil" data-id="@a.Id" data-customer="false" title="Kaydı Sil"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                             </div>
                         }
@@ -410,9 +412,9 @@
     <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="panel-box h-100">
-                <div class="panel-header" style="cursor: pointer;" onclick="tamEkranBorclularAc()">
+                <div class="panel-header" style="cursor: pointer;" data-click="tamEkranBorclularAc">
                     <span><i class="fa-solid fa-users text-dark me-2"></i> Müşteriden Alınacak Borçlar</span>
-                    <button type="button" class="btn btn-sm btn-outline-dark fw-semibold py-1 px-3" onclick="event.stopPropagation(); tamEkranBorclularAc();">
+                    <button type="button" class="btn btn-sm btn-outline-dark fw-semibold py-1 px-3">
                         <i class="fa-solid fa-expand me-1"></i> Tam Ekran
                     </button>
                 </div>
@@ -446,7 +448,7 @@
         <div class="col-lg-6">
             <div class="panel-box h-100">
                 <div class="panel-header">
-                    <span><i class="fa-solid fa-truck-fast text-warning me-2"></i> Tedarikçi Borçlarımız</span>
+                    <span id="tedarik"><i class="fa-solid fa-truck-fast text-warning me-2"></i> Tedarikçi Borçlarımız</span>
                     <button class="btn btn-sm btn-outline-dark py-1 px-2" data-bs-toggle="modal" data-bs-target="#modalTedarikciEkle">+ Yeni Tedarikçi</button>
                 </div>
                 <div style="overflow-y: auto; max-height: 260px;">
@@ -466,9 +468,9 @@
                                     </div>
                                     @if (t.Bakiye > 0)
                                     {
-                                        <button class="btn btn-sm btn-outline-dark fw-semibold" onclick="tedarikciOdemeAc(@t.Id, '@t.Ad', @t.Bakiye.ToString(System.Globalization.CultureInfo.InvariantCulture))">Ödeme Yap</button>
+                                        <button class="btn btn-sm btn-outline-dark fw-semibold" data-click="tedarikciOdemeAc" data-id="@t.Id" data-name="@t.Ad" data-amount="@t.Bakiye.ToString(System.Globalization.CultureInfo.InvariantCulture)">Ödeme Yap</button>
                                     }
-                                    <button class="btn btn-sm btn-light border text-muted" onclick="tedarikciSil(@t.Id)" title="Sil"><i class="fa-solid fa-trash"></i></button>
+                                    <button class="btn btn-sm btn-light border text-muted" data-click="tedarikciSil" data-id="@t.Id" title="Sil"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                             </div>
                         }
@@ -487,7 +489,7 @@
         <div class="col-12">
             <div class="panel-box">
                 <div class="panel-header bg-light">
-                    <span><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i> Son Hareketler</span>
+                    <span><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i> Son 30 hareket</span><a class="small" href="/Kasa?tur=Kasa">Tümünü gör →</a>
                 </div>
                 <div style="max-height: 450px; overflow-y: auto;">
                     @if (ViewBag.SonHareketler != null && ((IEnumerable<dynamic>)ViewBag.SonHareketler).Any())
@@ -511,12 +513,12 @@
                                     <div class="r-amount @(islem.IsPositive ? "text-success" : "text-danger") me-3">
                                         @(islem.IsPositive ? "+" : "-") @islem.Tutar.ToString("N2") TL
                                     </div>
-                                    <button class="btn btn-sm btn-light border text-secondary" onclick="hareketDetayGoster('@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(islem.Baslik))', '@islem.Tur', '@islem.Tarih.ToString("dd.MM.yyyy HH:mm")', '@islem.Tutar.ToString("N2") TL', '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(islem.DetayBilgi))')">
+                                    <button class="btn btn-sm btn-light border text-secondary" data-click="hareketDetayGoster" data-title="@islem.Baslik" data-type="@islem.Tur" data-date="@islem.Tarih.ToString("dd.MM.yyyy HH:mm")" data-amount="@islem.Tutar.ToString("N2") TL" data-detail="@islem.DetayBilgi">
                                         <i class="fa-solid fa-eye me-1"></i> Detay
                                     </button>
-                                    <button class="btn btn-sm btn-light border text-danger" onclick="hareketSil(@islem.Id, @(islem.IsMusteri.ToString().ToLower()))">
+                                    @if(User.IsInRole("Admin") && islem.Silinebilir){<button class="btn btn-sm btn-light border text-danger" data-click="hareketSil" data-id="@islem.Id" data-customer="@(islem.IsMusteri.ToString().ToLowerInvariant())">
                                         <i class="fa-solid fa-trash"></i>
-                                    </button>
+                                    </button>}
                                 </div>
                             </div>
                         }
@@ -549,8 +551,8 @@
                     <div class="col-md-6 col-lg-5">
                         <div class="input-group">
                             <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                            <input type="text" id="borcMusteriAraInput" class="form-control" placeholder="Müşteri, gelin veya damat adı yazın..." onkeyup="borcluMusteriFiltrele()">
-                            <button class="btn btn-dark fw-semibold px-4" type="button" onclick="borcluMusteriFiltrele()"><i class="fa-solid fa-search me-1"></i> Ara</button>
+                            <input type="text" id="borcMusteriAraInput" class="form-control" placeholder="Müşteri, gelin veya damat adı yazın..." data-keyup="borcluMusteriFiltrele">
+                            <button class="btn btn-dark fw-semibold px-4" type="button" data-click="borcluMusteriFiltrele"><i class="fa-solid fa-search me-1"></i> Ara</button>
                         </div>
                     </div>
                     <div class="col-md-6 col-lg-7 text-md-end text-muted small fw-semibold">
@@ -604,7 +606,7 @@
                                     <td class="text-end pe-4">
                                         @if (b.Kalan > 0)
                                         {
-                                            <button class="btn btn-sm btn-success fw-bold px-3 py-2 shadow-sm" onclick="hizliOdemeAl(@b.MusteriId, @b.Kalan.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                                            <button class="btn btn-sm btn-success fw-bold px-3 py-2 shadow-sm" data-click="hizliOdemeAl" data-id="@b.MusteriId" data-amount="@b.Kalan.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                                                 <i class="fa-solid fa-hand-holding-dollar me-1"></i> Tahsil Et
                                             </button>
                                         }
@@ -646,7 +648,7 @@
 
                 <div class="mb-3" id="kisiSecimAlani" style="display:none;">
                     <label class="form-label-corp">Borçlu Kişi / Kurum Türü</label>
-                    <select class="form-select mb-2" id="islemMusteriId" onchange="musteriSecimDegisti()">
+                    <select class="form-select mb-2" id="islemMusteriId" data-change="musteriSecimDegisti">
                         <option value="">Dışarıdan Kişi veya Kurum</option>
                         @if (ViewBag.TumMusteriler != null)
                         {
@@ -680,7 +682,7 @@
             </div>
             <div class="modal-footer bg-light border-top">
                 <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">İptal</button>
-                <button type="button" class="btn btn-dark btn-sm px-4 fw-bold" onclick="islemKaydet()"><i class="fa-solid fa-check me-1"></i> Kaydet</button>
+                <button type="button" class="btn btn-dark btn-sm px-4 fw-bold" data-click="islemKaydet"><i class="fa-solid fa-check me-1"></i> Kaydet</button>
             </div>
         </div>
     </div>
@@ -703,7 +705,7 @@
                             foreach (var b in ViewBag.MusteriBorclari)
                             {
                                 if (b.Kalan > 0)
-                                {
+                                    {
                                     <option value="@b.MusteriId">@b.GorunenIsim — (Kalan: @b.Kalan.ToString("N2") ₺)</option>
                                 }
                             }
@@ -731,7 +733,7 @@
             </div>
             <div class="modal-footer bg-light border-top">
                 <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">İptal</button>
-                <button type="button" class="btn btn-success btn-sm px-4 fw-bold" onclick="odemeKaydet()"><i class="fa-solid fa-check me-1"></i> Tahsilatı Kaydet</button>
+                <button type="button" class="btn btn-success btn-sm px-4 fw-bold" data-click="odemeKaydet"><i class="fa-solid fa-check me-1"></i> Tahsilatı Kaydet</button>
             </div>
         </div>
     </div>
@@ -761,7 +763,7 @@
                 </div>
             </div>
             <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-success w-100 fw-bold btn-sm" onclick="manuelAlacakTahsilKaydet()">Kaydet</button>
+                <button type="button" class="btn btn-success w-100 fw-bold btn-sm" data-click="manuelAlacakTahsilKaydet">Kaydet</button>
             </div>
         </div>
     </div>
@@ -786,7 +788,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label-corp">Telefon</label>
-                        <input type="tel" class="form-control" id="tedTel" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                        <input type="tel" class="form-control" id="tedTel" maxlength="11" data-digits-only>
                     </div>
                 </div>
                 <div class="mb-2">
@@ -796,7 +798,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">İptal</button>
-                <button type="button" class="btn btn-dark btn-sm px-4 fw-bold" onclick="tedarikciEkle()">Kaydet</button>
+                <button type="button" class="btn btn-dark btn-sm px-4 fw-bold" data-click="tedarikciEkle">Kaydet</button>
             </div>
         </div>
     </div>
@@ -818,11 +820,11 @@
                 </div>
                 <div class="mb-2">
                     <label class="form-label-corp">Açıklama *</label>
-                    <input type="text" class="form-control" id="tedOdemeAciklama" required>
+                    <input type="text" class="form-control" id="tedOdemeAciklama" required><label class="mt-2">Ödeme kanalı</label><select class="form-select" id="tedKanal"><option>Nakit</option><option>Banka</option><option>Kredi Kartı</option></select>
                 </div>
             </div>
             <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-dark w-100 btn-sm fw-bold" onclick="tedarikciOdemeKaydet()">Ödemeyi Kaydet</button>
+                <button type="button" class="btn btn-dark w-100 btn-sm fw-bold" data-click="tedarikciOdemeKaydet">Ödemeyi Kaydet</button>
             </div>
         </div>
     </div>
@@ -868,246 +870,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        var aktifDonemTipi = 'Aylik';
-
-        $(document).ready(function() {
-            var bugun = new Date().toISOString().split('T')[0];
-            $('#islemTarih').val(bugun);
-            $('#filtreGun').val(bugun);
-            donemYenile();
-        });
-
-        function tamEkranBorclularAc() {
-            $('#borcMusteriAraInput').val('');
-            borcluMusteriFiltrele();
-            $('#modalMusteriBorclariTamEkran').modal('show');
-        }
-
-        function borcluMusteriFiltrele() {
-            var aranan = $('#borcMusteriAraInput').val().toLowerCase().trim();
-            var gorunen = 0;
-            var toplam = 0;
-
-            $('#tamEkranBorcluTbody tr.borclu-satir').each(function() {
-                toplam++;
-                var metin = $(this).find('.aranan-metin').text().toLowerCase();
-                if (metin.indexOf(aranan) > -1) {
-                    $(this).show();
-                    gorunen++;
-                } else {
-                    $(this).hide();
-                }
-            });
-
-            if (aranan === "") {
-                $('#borcluGosterilenSayi').text('Toplam ' + toplam + ' kayıt listeleniyor');
-            } else {
-                $('#borcluGosterilenSayi').text('"' + aranan + '" araması için ' + gorunen + ' sonuç bulundu');
-            }
-        }
-
-        function donemTipDegistir(tip, btn) {
-            aktifDonemTipi = tip;
-            $('.donem-btn').removeClass('active btn-dark').addClass('btn-outline-secondary');
-            $(btn).removeClass('btn-outline-secondary').addClass('active btn-dark');
-
-            if (tip === 'Gunluk') {
-                $('#filtreGun').show();
-                $('#filtreAy, #filtreYil').hide();
-            } else if (tip === 'Aylik') {
-                $('#filtreGun').hide();
-                $('#filtreAy, #filtreYil').show();
-            } else {
-                $('#filtreGun, #filtreAy').hide();
-                $('#filtreYil').show();
-            }
-            donemYenile();
-        }
-
-        function donemYenile() {
-            var yil = $('#filtreYil').val();
-            var ay = $('#filtreAy').val();
-            var gun = $('#filtreGun').val();
-
-            $.get('/Finans/GetDonemOzeti', { tip: aktifDonemTipi, yil: yil, ay: ay, gun: gun }, function(res) {
-                $('#seciliDonemBaslik').text(res.aciklama);
-                $('#modalDonemBaslik').text(res.aciklama + ' — İşlem Dökümü');
-                $('#ozetGelir').text(res.gelir + ' TL');
-                $('#ozetGider').text(res.gider + ' TL');
-                $('#ozetNet').text(res.net + ' TL')
-                    .removeClass('text-success text-danger')
-                    .addClass(res.isPositive ? 'text-success' : 'text-danger');
-                $('#donemIslemSayisi').text(res.islemSayisi);
-
-                var html = '';
-                if (res.hareketler && res.hareketler.length > 0) {
-                    res.hareketler.forEach(function(h) {
-                        var renk = h.isPositive ? 'text-success' : 'text-danger';
-                        var isaret = h.isPositive ? '+' : '-';
-                        html += `<div class="data-row">
-                                    <div><div class="r-title">${h.baslik}</div><div class="r-sub">${h.tarih} — ${h.tur}</div></div>
-                                    <div class="r-amount ${renk}">${isaret} ${h.tutar} TL</div>
-                                 </div>`;
-                    });
-                } else {
-                    html = '<div class="p-4 text-center text-muted">Bu dönemde kayıtlı işlem bulunmuyor.</div>';
-                }
-                $('#donemHareketleriListesi').html(html);
-            });
-        }
-
-        function musteriSecimDegisti() {
-            if ($('#islemMusteriId').val() !== "") {
-                $('#manuelMuhatapDiv').hide();
-            } else {
-                $('#manuelMuhatapDiv').show();
-            }
-        }
-
-        function islemModalAc(tur) {
-            $('#islemTuru').val(tur);
-            $('#islemTutar, #islemAciklama, #islemMuhatapAd').val('');
-            $('#islemMusteriId').val('');
-            musteriSecimDegisti();
-
-            if (tur === 'Manuel Alacak') {
-                $('#islemModalTitle').text('Yeni Alacak / Borçlu Kaydı');
-                $('#kisiSecimAlani').show();
-            } else if (tur === 'Gider') {
-                $('#islemModalTitle').text('Yeni Gider Kaydı');
-                $('#kisiSecimAlani').hide();
-            } else {
-                $('#islemModalTitle').text('Yeni Ek Gelir Kaydı');
-                $('#kisiSecimAlani').hide();
-            }
-            $('#modalFinansIslem').modal('show');
-        }
-
-        function islemKaydet() {
-            var data = {
-                tur: $('#islemTuru').val(),
-                tutar: $('#islemTutar').val(),
-                aciklama: $('#islemAciklama').val(),
-                tarih: $('#islemTarih').val(),
-                musteriId: $('#islemMusteriId').val(),
-                muhatapIsim: $('#islemMuhatapAd').val()
-            };
-            if (!data.tutar || !data.aciklama) { alert("Lütfen tutar ve açıklama alanlarını doldurunuz."); return; }
-            if (data.tur === 'Manuel Alacak' && !data.musteriId && !data.muhatapIsim) {
-                alert("Lütfen borçlu müşteriyi seçin veya kişi/kurum adını yazın."); return;
-            }
-
-            $.post('/Finans/FinansIslemEkle', data, function(res) {
-                if (res.success) location.reload();
-                else alert(res.mesaj);
-            });
-        }
-
-        function odemeAlModalAc() {
-            $('#odemeMusteriId').val('');
-            $('#odemeTutar, #odemeAciklama').val('');
-            $('#modalOdemeAl').modal('show');
-        }
-
-        function hizliOdemeAl(musteriId, kalanTutar) {
-            $('#odemeMusteriId').val(musteriId);
-            $('#odemeTutar').val(kalanTutar);
-            $('#odemeAciklama').val('');
-            $('#modalOdemeAl').modal('show');
-        }
-
-        function odemeKaydet() {
-            var mId = $('#odemeMusteriId').val();
-            var tutar = $('#odemeTutar').val();
-            if (!mId || !tutar || tutar <= 0) { alert("Lütfen müşteriyi seçip geçerli bir tutar girin."); return; }
-
-            $.post('/Finans/OdemeAl', {
-                musteriId: mId,
-                tutar: tutar,
-                yontem: $('#odemeYontem').val(),
-                aciklama: $('#odemeAciklama').val()
-            }, function(res) {
-                if (res.success) location.reload();
-                else alert(res.mesaj);
-            });
-        }
-
-        function manuelAlacakTahsilModal(id, kisi, tutar) {
-            $('#manuelTahsilId').val(id);
-            $('#manuelTahsilKisi').text('Borçlu: ' + kisi);
-            $('#manuelTahsilTutar').val(tutar);
-            $('#modalManuelTahsil').modal('show');
-        }
-
-        function manuelAlacakTahsilKaydet() {
-            $.post('/Finans/ManuelAlacakTahsilEt', {
-                id: $('#manuelTahsilId').val(),
-                tutar: $('#manuelTahsilTutar').val(),
-                yontem: $('#manuelTahsilYontem').val()
-            }, function(res) {
-                if (res.success) location.reload();
-                else alert(res.mesaj);
-            });
-        }
-
-        function tedarikciEkle() {
-            var ad = $('#tedAd').val();
-            if (!ad) { alert("Firma veya kişi adı zorunludur."); return; }
-            $.post('/Finans/TedarikciEkle', {
-                ad: ad,
-                telefon: $('#tedTel').val(),
-                sektor: $('#tedSektor').val(),
-                bakiye: $('#tedBakiye').val()
-            }, function(res) {
-                if (res.success) location.reload();
-                else alert(res.mesaj);
-            });
-        }
-
-        function tedarikciOdemeAc(id, ad, bakiye) {
-            $('#odenecekTedarikciId').val(id);
-            $('#odenecekTedarikciAd').text(ad + ' (Borç: ' + bakiye + ' ₺)');
-            $('#tedOdemeTutar').val(bakiye);
-            $('#tedOdemeAciklama').val('');
-            $('#modalTedarikciOdeme').modal('show');
-        }
-
-        function tedarikciOdemeKaydet() {
-            $.post('/Finans/TedarikciOdemeYap', {
-                tedarikciId: $('#odenecekTedarikciId').val(),
-                tutar: $('#tedOdemeTutar').val(),
-                aciklama: $('#tedOdemeAciklama').val()
-            }, function(res) {
-                if (res.success) location.reload();
-                else alert("Lütfen geçerli bir tutar giriniz.");
-            });
-        }
-
-        function tedarikciSil(id) {
-            if (confirm("Bu tedarikçi kaydını silmek istediğinize emin misiniz?")) {
-                $.post('/Finans/TedarikciSil', { id: id }, function(res) {
-                    if (res.success) location.reload();
-                });
-            }
-        }
-
-        function hareketDetayGoster(baslik, tur, tarih, tutar, detay) {
-            $('#detayBaslik').text(baslik);
-            $('#detayTur').text(tur);
-            $('#detayTarih').text(tarih);
-            $('#detayTutar').text(tutar);
-            $('#detayAciklama').text(detay);
-            $('#modalHareketDetay').modal('show');
-        }
-
-        function hareketSil(id, isMusteri) {
-            if (confirm("Bu işlemi silmek istediğinize emin misiniz?")) {
-                $.post('/Finans/HareketSil', { id: id, isMusteri: isMusteri }, function(res) {
-                    if (res.success) location.reload();
-                    else alert("Kayıt silinemedi.");
-                });
-            }
-        }
-    </script>
+    <script src="~/js/finans.js" asp-append-version="true"></script>
 }
