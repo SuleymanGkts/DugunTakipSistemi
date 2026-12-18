@@ -72,50 +72,49 @@ public sealed class Yedek(IConfiguration cfg)
         var cs = cfg.GetConnectionString("DefaultConnection");
         if (!Yerel(cs)) throw new InvalidOperationException("Yerel veritabanı ayarlarını kontrol edin.");
         var storage=db.GetService<IRelationalDatabaseCreator>();
-        if (!await storage.ExistsAsync() || !await storage.HasTablesAsync())
+        bool yerelBaslat = env.IsDevelopment() && string.IsNullOrWhiteSpace(cfg["Studyo:Domain"]);
+        bool bos = !await storage.ExistsAsync() || !await storage.HasTablesAsync();
+        if (bos && !setup && !yerelBaslat)
+            throw new InvalidOperationException("Yeni veritabanı için önce --kur ile kurulumu çalıştırın.");
+
+        var bilinen = db.Database.GetMigrations().ToArray();
+        var uygulanan = bos ? Array.Empty<string>() : (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        if (!bos && !Gecis.Sirali(bilinen, uygulanan))
+            throw new InvalidOperationException("Veritabanı geçmişi eksik veya farklı bir sürüme ait. Otomatik güncelleme yapılmadı.");
+
+        bool yedeklendi = false;
+        if (uygulanan.Length < bilinen.Length)
         {
-            if (!setup) throw new InvalidOperationException("Önce Kur.cmd ile ilk kurulumu yapın.");
-            await db.Database.MigrateAsync();
-        }
-        var pending = (await db.Database.GetPendingMigrationsAsync()).ToArray();
-        if (pending.Length > 0)
-        {
-            if (pending.Any(x => x is not ("20261215175137_StudyoAkisi" or "20261215154906_IsletmePaneli"))) throw new InvalidOperationException("Önce temel şema güncellemelerini doğrulayın.");
-            var n = db.Musteriler.IgnoreQueryFilters().Count();
-            var r = db.Rezervasyonlar.Count();
-            await Copy(false); await db.Database.MigrateAsync();
-            if (db.Musteriler.IgnoreQueryFilters().Count() != n || db.Rezervasyonlar.Count() != r) throw new InvalidOperationException("Kayıt sayısı değişti.");
-        }
-        if (!db.Firmalar.Any()) db.Add(new Firma());
-        if (setup && db.Hesaplar.Any()) Console.WriteLine("Mevcut hesap ve kayıtlar korundu.");
-        if (!db.Hesaplar.Any())
-        {
-            if (!setup || Console.IsInputRedirected || db.Musteriler.IgnoreQueryFilters().Any() || db.Izler.Any())
-                throw new InvalidOperationException("Yönetici hesabı yok. Boş veritabanı için Kur.cmd kullanın.");
-            Console.Write("Yönetici adı: ");
-            var name=Console.ReadLine()?.Trim();
-            string Password()
+            Dictionary<string,long>? once = null;
+            if (!bos)
             {
-                var value = new System.Text.StringBuilder();
-                while(true)
-                {
-                    var k=Console.ReadKey(true);
-                    if(k.Key==ConsoleKey.Enter){Console.WriteLine(); return value.ToString();}
-                    if(k.Key==ConsoleKey.Backspace && value.Length>0)value.Length--;
-                    else if(!char.IsControl(k.KeyChar))value.Append(k.KeyChar);
-                }
+                await Copy(false);
+                yedeklendi = true;
+                once = await Gecis.Say(db);
+                Console.WriteLine("Güncelleme öncesi yedek doğrulandı. " + folder);
             }
-            Console.Write("Şifre (en az 12 karakter, yazarken görünmez): ");
-            var pw=Password();
-            Console.Write("Şifre tekrar: ");
-            if(Password()!=pw || pw.Trim().Length<12 || string.IsNullOrWhiteSpace(name))
-                throw new InvalidOperationException("Bilgiler doğrulanamadı. Kurulumu tekrar başlatın.");
-            var h=new Hesap{Ad=name,Rol="Admin",Aktif=true};
-            h.Hash=new PasswordHasher<Hesap>().HashPassword(h,pw);
-            db.Add(h);
+            await db.Database.MigrateAsync();
+            if (once != null) Gecis.Kontrol(once, await Gecis.Say(db));
+            Console.WriteLine("Veritabanı güncellendi.");
         }
-        await db.SaveChangesAsync();
-        await Al(true);
+        var hesapVar = await db.Hesaplar.AnyAsync();
+        Hesap? yeni = null;
+        if (!hesapVar)
+        {
+            if ((!setup && !yerelBaslat) || Console.IsInputRedirected)
+                throw new InvalidOperationException("İlk yönetici için proje klasöründeki etkileşimli terminalde dotnet run -- --kur çalıştırın.");
+            if (!bos && !yedeklendi) await Copy(false);
+            yeni = Gecis.Yonetici(env.ContentRootPath);
+        }
+        await using (var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
+        {
+            if (!await db.Firmalar.AnyAsync()) db.Add(new Firma());
+            if (yeni != null && !await db.Hesaplar.AnyAsync()) db.Add(yeni);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        if(setup && hesapVar) Console.WriteLine("Mevcut hesap ve kayıtlar korundu.");
+        await Al(hesapVar);
     }
 }
 public class GunlukYedek(Yedek servis, IConfiguration config, ILogger<GunlukYedek> log) : BackgroundService
