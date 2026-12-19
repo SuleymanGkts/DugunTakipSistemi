@@ -10,7 +10,7 @@ internal static class Gecis
     internal static bool Sirali(string[] zincir, string[] eski) =>
         eski.Length > 0 && eski.Length <= zincir.Length &&
         eski.SequenceEqual(zincir.Take(eski.Length)) &&
-        zincir.LastOrDefault() == "20261215175137_StudyoAkisi";
+        zincir.LastOrDefault() == "20261219201016_PaketIcerigi";
 
     internal static async Task<Dictionary<string,long>> Say(ApplicationDbContext db)
     {

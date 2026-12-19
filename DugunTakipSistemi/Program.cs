@@ -159,6 +159,7 @@ app.MapGet("/canli/kayit",async (string? kod,CancellationToken ct) =>
     return Results.Json(new {kod=yeniKod});
 }).RequireAuthorization();
 app.MapControllerRoute("login", "", new { controller = "Account", action = "Login" });
+app.MapGet("/Rezervasyon/TeklifBilgi/{id?}", () => Results.NotFound());
 app.MapControllerRoute("default", "{controller}/{action=Index}/{id?}");
 app.Run();
 

@@ -2,23 +2,24 @@
 @{
  string tur=ViewBag.Tur;
  ViewData["Title"]=tur=="Kasa"?"Kasa hareketleri":tur+"ler";
- string Q(string k)=>Context.Request.Query[k].ToString();
+ string Q(string k)=>tur=="Kasa" && k!="ara" ? "" : Context.Request.Query[k].ToString();
  DugunTakipSistemi.Controllers.KasaToplami ozet=ViewBag.Ozet;
  bool filtreli=ViewBag.Filtreli;
 }
 <div class="gp">
 <partial name="_FinansNav"/>
 <div class="gp-head"><h2>@ViewData["Title"]</h2><div>
-@if(tur=="Kasa"){<a class="btn btn-outline-secondary" href="/Kasa/Say">Nakit sayımı</a>}
 <a class="btn btn-outline-success" href="@Url.Action("Index",new{tur,ilk=Q("ilk"),son=Q("son"),ara=Q("ara"),kategori=Q("kategori"),kanal=Q("kanal"),excel=true})">Excel</a>
 <button class="btn btn-outline-dark" data-print>PDF / Yazdır</button>
 @if(tur!="Kasa"){<a class="btn btn-primary" href="/Kasa/Kayit?tur=@tur">+ @tur ekle</a>}</div></div>
 <form method="get" class="gp-card gp-form"><input type="hidden" name="tur" value="@tur">
 <label>Ara<input name="ara" value="@Q("ara")" placeholder="Açıklama, kişi veya firma"></label>
+@if(tur!="Kasa"){
 <label>Başlangıç<input type="date" name="ilk" value="@Q("ilk")"></label><label>Bitiş<input type="date" name="son" value="@Q("son")"></label>
 <label>Kategori<select name="kategori"><option value="">Tümü</option>@foreach(string v in ViewBag.Kategoriler){<option selected="@(v==Q("kategori"))">@v</option>}</select></label>
 <label>Ödeme kanalı<select name="kanal"><option value="">Tümü</option>@foreach(string v in ViewBag.Kanallar){<option selected="@(v==Q("kanal"))">@v</option>}</select></label>
-<button class="btn btn-dark">Filtrele</button><a href="?tur=@tur">Temizle</a></form>
+}
+<button class="btn btn-dark">@(tur=="Kasa"?"Ara":"Filtrele")</button><a href="?tur=@tur">Temizle</a></form>
 <div class="gp-head"><b>@Model.Count işlem · @(filtreli?"Filtrelenmiş kayıtlar":"Tüm dönemler") @Q("ilk") @Q("son") @Q("kanal") @Q("kategori") @Q("ara")</b>
 @if(tur=="Kasa"){
 <span>Giriş <b class="text-success">@ozet.Gelir.ToString("N2") ₺</b> · Çıkış <b class="text-danger">@ozet.Gider.ToString("N2") ₺</b></span>
@@ -34,5 +35,5 @@
 @if(x.Serbest){<a href="/Kasa/Kayit/@x.Id">Düzenle</a>}
 @if(User.IsInRole("Admin") && x.Kategori!="İade"){<button class="btn btn-sm text-danger" data-delete="@x.Id" data-payment="@(x.Odeme?"true":"false")">Sil</button>}</td></tr>
 }
-@if(Model.Count==0){<tr><td colspan="6">Bu seçimde kayıt yok. Tarih aralığını genişletin veya yeni bir kayıt ekleyin.</td></tr>}
+@if(Model.Count==0){<tr><td colspan="6">Kayıt bulunamadı.</td></tr>}
 </tbody></table></div></div>

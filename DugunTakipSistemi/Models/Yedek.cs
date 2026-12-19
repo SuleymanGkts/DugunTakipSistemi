@@ -31,12 +31,12 @@ public sealed class Yedek(IConfiguration cfg)
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, $"DugunTakipDB-{DateTime.Now:yyyyMMdd-HHmmss-fff}.bak");
         await Run("BACKUP DATABASE [DugunTakipDB] TO DISK=@p WITH COPY_ONLY, CHECKSUM; " + Verify, file);
-        if (yeni) await File.WriteAllTextAsync(file + ".20261215175137_StudyoAkisi", "verified");
+        if (yeni) await File.WriteAllTextAsync(file + ".20261219201016_PaketIcerigi", "verified");
     }
     public async Task Al(bool daily = false)
     {
         await gate.WaitAsync();
-        try { if (!daily || !Liste().Any(x => x.LastWriteTime.Date == DateTime.Today && x.Length > 0 && File.Exists(x.FullName + ".20261215175137_StudyoAkisi"))) await Copy(); await Harici.Dene(Liste()); }
+        try { if (!daily || !Liste().Any(x => x.LastWriteTime.Date == DateTime.Today && x.Length > 0 && File.Exists(x.FullName + ".20261219201016_PaketIcerigi"))) await Copy(); await Harici.Dene(Liste()); }
         finally { gate.Release(); }
     }
     public async Task Disk(string? disk)

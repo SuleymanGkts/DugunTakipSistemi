@@ -7,35 +7,10 @@ namespace DugunTakipSistemi.Controllers;
 public record Satir(int Id, DateTime Tarih, string Tur, string Kategori, string Ad, string Aciklama, string Kanal, decimal Tutar, int? Dosya, bool Serbest, bool Odeme);
 public class KasaController(ApplicationDbContext db) : Controller
 {
-    public static decimal Nakit(ApplicationDbContext db)
-    {
-        var acilis=db.Sayimlar.Where(x=>x.Acilis).Sum(x=>x.Tutar);
-        return acilis+KasaDefteri.Topla(KasaDefteri.Liste(db).Where(x=>x.Kanal=="Nakit")).Net;
-    }
-    [HttpGet]
-    public IActionResult Say()
-    {
-        ViewBag.Beklenen=Nakit(db);
-        ViewBag.Acilis=db.Sayimlar.SingleOrDefault(x=>x.Acilis);
-        return View(db.Sayimlar.Where(x=>!x.Acilis).OrderByDescending(x=>x.Zaman).Take(60).ToList());
-    }
-    [Authorize(Roles="Admin"),HttpPost]
-    public IActionResult Say(bool acilis,decimal? tutar,string? not)
-    {
-        using var tx=db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
-        if(!ModelState.IsValid || tutar==null || tutar<0 || tutar>9999999999999999m || decimal.Round(tutar.Value,2)!=tutar ||
-            db.Sayimlar.Any(x=>x.Acilis)==acilis)
-        {TempData["Bilgi"]="Açılış kaydını ve tutarı kontrol edin.";return RedirectToAction("Say");}
-        var beklenen=acilis?0:Nakit(db);
-        db.Add(new Sayim{Acilis=acilis,Tutar=tutar.Value,Beklenen=beklenen,Not=not,Kullanici=db.Kullanici});
-        db.SaveChanges();tx.Commit();
-        TempData["Bilgi"]=acilis?"Açılış kaydedildi.":$"Sayım kaydedildi. Fark {tutar-beklenen:N2} ₺.";
-        return RedirectToAction("Say");
-    }
-
     [HttpGet]
     public IActionResult Index(string tur = "Gider", DateTime? ilk = null, DateTime? son = null, string? ara = null, string? kategori = null, string? kanal = null, bool excel = false)
     {
+        if(tur=="Kasa"){ ilk=son=null; kategori=kanal=null; }
         if (tur is not ("Gider" or "Gelir" or "Kasa")) return BadRequest();
         if(!ModelState.IsValid || son?.Year==9999 || ilk?.Date>son?.Date)
             return BadRequest("Başlangıç ve bitiş tarihlerini kontrol edin.");

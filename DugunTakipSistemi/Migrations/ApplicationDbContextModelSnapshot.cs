@@ -463,6 +463,9 @@ namespace DugunTakipSistemi.Migrations
                     b.Property<decimal>("Fiyat")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("IcerikJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PaketAdi")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -515,9 +518,11 @@ namespace DugunTakipSistemi.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime?>("AlbumTeslim")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("AlbumVade")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("AlinanKapora")
@@ -529,15 +534,19 @@ namespace DugunTakipSistemi.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("BaslangicTarihi")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("BitisTarihi")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FotografTeslim")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FotografVade")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<string>("IptalNedeni")

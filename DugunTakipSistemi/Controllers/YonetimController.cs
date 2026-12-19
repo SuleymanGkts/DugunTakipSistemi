@@ -85,7 +85,7 @@ public class YonetimController(ApplicationDbContext db, Yedek yedek) : Controlle
             foreach (var x in db.Set<T>().IgnoreQueryFilters().Where(x => EF.Property<bool>(x, "Silindi")).ToList())
                 liste.Add(new(typeof(T).Name, (int)db.Entry(x).Property("Id").CurrentValue!, ad(x)));
         }
-        Ekle<Musteri>(x => x.AdSoyad); Ekle<GenelNot>(x => x.Icerik); Ekle<Teklif>(x => x.MusteriAdSoyad);
+        Ekle<Musteri>(x => x.AdSoyad); Ekle<GenelNot>(x => x.Icerik);
         Ekle<Paket>(x => x.PaketAdi); Ekle<Tedarikci>(x => x.Ad);
         Ekle<FinansHareket>(x => $"{x.Aciklama} · {x.Tutar:N2} ₺"); Ekle<Odeme>(x => $"Rezervasyon #{x.RezervasyonId} · {x.Tutar:N2} ₺");
         ViewBag.Silinen = liste;
@@ -96,7 +96,7 @@ public class YonetimController(ApplicationDbContext db, Yedek yedek) : Controlle
     {
         using var tx = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
         T? Bul<T>() where T : class => db.Set<T>().IgnoreQueryFilters().SingleOrDefault(x => EF.Property<int>(x, "Id") == id && EF.Property<bool>(x, "Silindi"));
-        object? x = tip switch { "Musteri" => Bul<Musteri>(), "Paket" => Bul<Paket>(), "GenelNot" => Bul<GenelNot>(), "Teklif" => Bul<Teklif>(), "Tedarikci" => Bul<Tedarikci>(), "FinansHareket" => Bul<FinansHareket>(), "Odeme" => Bul<Odeme>(), _ => null };
+        object? x = tip switch { "Musteri" => Bul<Musteri>(), "Paket" => Bul<Paket>(), "GenelNot" => Bul<GenelNot>(), "Tedarikci" => Bul<Tedarikci>(), "FinansHareket" => Bul<FinansHareket>(), "Odeme" => Bul<Odeme>(), _ => null };
         IActionResult Red() { TempData["Bilgi"] = "Bağlı kaydı veya kalan bakiyeyi kontrol edin. Geri alınmadı."; return RedirectToAction("Gecmis"); }
         if (x == null) return Red();
         if (x is Odeme o)

@@ -1,0 +1,21 @@
+@model Paket
+@using System.Globalization
+@{ ViewData["Title"]=Model.Id==0?"Yeni paket":"Paketi düzenle"; var satirlar=Model.Kalemler(); if(satirlar.Count==0)satirlar.Add(new("",0)); }
+<div class="gp mx-auto" style="max-width:760px">
+<div class="gp-head"><h2>@ViewData["Title"]</h2><a asp-action="Index">Paketlere dön</a></div>
+<form asp-action="Kaydet" method="post" class="gp-card" id="paketForm">
+<input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="surum" value="@Model.Surum()">
+<label class="w-100 mb-4">Paket adı<input name="paketAdi" value="@Model.PaketAdi" required maxlength="100" placeholder="Örn. Lüks Paket"></label>
+<div class="paket-satir"><b>Hizmet</b><b>Fiyat (₺)</b></div>
+<div id="satirlar">
+@foreach(var k in satirlar){
+<div class="paket-satir">
+<input aria-label="Hizmet" name="ad" required maxlength="160" value="@k.Ad" placeholder="Örn. Fotoğraf albümü">
+<input aria-label="Fiyat" type="number" inputmode="decimal" name="fiyat" min="0" max="999999999.99" step="0.01" required placeholder="0,00" value="@(Model.Id==0?"":k.Fiyat.ToString(CultureInfo.InvariantCulture))">
+<button type="button" class="btn btn-outline-danger" aria-label="Hizmeti çıkar" title="Hizmeti çıkar">×</button></div>}
+</div>
+<button type="button" class="btn btn-outline-secondary mt-2" id="ekle">+ Hizmet ekle</button>
+<div class="gp-head border-top mt-4 pt-3"><div>Toplam <b class="h4 ms-2" id="toplam" aria-live="polite">@Model.Fiyat.ToString("N2") ₺</b></div>
+<button type="submit" class="btn btn-primary">Paketi kaydet</button></div>
+</form></div>
+<script src="~/js/paketler.js" asp-append-version="true"></script>

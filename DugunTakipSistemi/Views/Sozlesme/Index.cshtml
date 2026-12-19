@@ -1,18 +1,31 @@
-@model List<Belge>
-@{ ViewData["Title"]="Sözleşmeler"; int? rez=ViewBag.Rez; List<Rezervasyon> liste=ViewBag.Sec; }
+@model List<Rezervasyon>
+@{
+    ViewData["Title"]="Sözleşmeler";
+    List<Belge> arsiv=ViewBag.Arsiv;
+    var aktif=Model.Where(r=>r.IptalZamani==null).ToList();
+}
 <div class="gp">
-<div class="gp-head"><h2>Sözleşmeler</h2><a href="/Sozlesme">Tüm arşiv</a></div>
-<form class="gp-card gp-form" method="post" asp-action="Olustur">
-<label>Rezervasyon<select name="rez" required><option value="">Rezervasyonu seçin</option>@foreach(var x in liste){<option value="@x.Id" selected="@(x.Id==rez)">#@x.Id · @x.BaslangicTarihi.ToString("dd.MM.yyyy HH:mm") · @x.Musteri.AdSoyad</option>}</select></label>
-<label>Metin<select name="sifirla"><option value="false">Son sürüm veya firma şablonu</option><option value="true">Güncel firma şablonu</option></select></label>
-<button class="btn btn-primary">+ Yeni taslak oluştur</button></form>
-<form class="gp-form" method="get"><input type="hidden" name="rez" value="@rez">
-<label>Arama<input name="ara" placeholder="Numara veya müşteri" value="@Context.Request.Query["ara"]"></label>
-<label>Durum<select name="durum"><option value="">Tümü</option>@foreach(var d in new[]{"Taslak","İmza bekliyor","İmzalandı"}){<option selected="@(Context.Request.Query["durum"]==d)">@d</option>}</select></label><button class="btn btn-dark">Filtrele</button></form>
-<div class="gp-card"><table><thead><tr><th>Sözleşme</th><th>Müşteri</th><th>Oluşturma</th><th>Durum</th><th>Belge</th></tr></thead><tbody>
-@foreach(var b in Model){
-<tr><td><a href="/Sozlesme/Goster/@b.Id">@b.No</a> · v@b.Surum</td><td>@b.Ad<small>Rezervasyon #@b.RezId</small></td><td>@b.Tarih.ToString("dd.MM.yyyy")</td><td><span class="gp-tag">@b.Durum</span></td><td><a href="/Sozlesme/Goster/@b.Id">Aç</a> @if(b.DosyaId!=null){<a href="/Kasa/Dosya/@b.DosyaId">İmzalı dosya</a>}</td></tr>}
-@if(!Model.Any()){<tr><td colspan="5">Henüz eşleşen sözleşme yok. Rezervasyonu seçip ilk taslağı oluşturun.</td></tr>}
-</tbody></table></div>
-@foreach(var r in liste.Where(r=>r.SozlesmeDosyaYolu!=null&&(rez==null||r.Id==rez))){<a href="/Sozlesme/Eski/@r.Id">Önceki imzalı belge · #@r.Id @r.Musteri.AdSoyad</a><br/>}
+<h2>Sözleşmeler</h2>
+<form method="get" class="gp-card gp-form">
+<label>Müşteri veya telefon<input name="ara" value="@ViewBag.Ara" type="search"></label>
+<button class="btn btn-dark">Ara</button><a href="/Sozlesme">Temizle</a>
+</form>
+<div class="gp-card">
+<table><thead><tr><th>Müşteri</th><th>Çekim tarihi</th><th></th></tr></thead><tbody>
+@foreach(var r in aktif){
+<tr><td>@r.Musteri.AdSoyad</td><td>@r.BaslangicTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+<td><a class="btn btn-outline-primary" href="/Sozlesme?rez=@r.Id">Sözleşmeyi aç</a></td></tr>
+}
+@if(aktif.Count==0){<tr><td colspan="3">Rezervasyon bulunamadı.</td></tr>}
+</tbody></table>
+</div>
+@if(arsiv.Any() || Model.Any(r=>r.SozlesmeDosyaYolu!=null)){
+<details class="gp-card"><summary>Önceki belgeler</summary>
+@foreach(var b in arsiv){
+<p><a href="/Sozlesme/Goster/@b.Id">@b.Ad · @b.No · @b.Tarih.ToString("dd.MM.yyyy") · @b.Durum</a></p>
+}
+@foreach(var r in Model.Where(r=>r.SozlesmeDosyaYolu!=null)){
+<p><a href="/Sozlesme/Eski/@r.Id">İmzalı belge · #@r.Id @r.Musteri.AdSoyad</a></p>
+}
+</details>}
 </div>

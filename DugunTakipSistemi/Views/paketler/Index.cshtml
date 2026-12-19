@@ -1,120 +1,17 @@
-﻿@model List<DugunTakipSistemi.Models.Paket>
-@{
-    ViewData["Title"] = "Hizmet Paketleri";
-}
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="fw-bold text-dark"><i class="fa-solid fa-box-open me-2"></i>Hizmet Paketleri</h3>
-    <!-- Yeni Paket Ekle Butonu -->
-    <button class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#yeniPaketModal">
-        <i class="fa-solid fa-plus me-1"></i> Yeni Paket Ekle
-    </button>
+@model List<Paket>
+@{ ViewData["Title"]="Paketler"; }
+<div class="gp mx-auto" style="max-width:920px">
+<div class="gp-head"><h2>Hizmet paketleri</h2>
+@if(!User.IsInRole("Okuyucu") && Lisans.Aktif){<a class="btn btn-primary" asp-action="Duzenle">+ Yeni paket</a>}</div>
+@if(Model.Count==0){<p class="gp-card">İlk paketinizi oluşturup hizmetleri ve fiyatlarını ekleyin.</p>}
+@foreach(var p in Model){
+<div class="gp-card">
+<div class="gp-head"><h3 class="h5">@p.PaketAdi</h3><b class="h5 text-success">@p.Fiyat.ToString("N2") ₺</b></div>
+@foreach(var k in p.Kalemler()){
+<div class="d-flex justify-content-between gap-3 py-2 border-top"><span class="text-break">@k.Ad</span><span class="text-nowrap">@k.Fiyat.ToString("N2") ₺</span></div>}
+@if(!User.IsInRole("Okuyucu") && Lisans.Aktif){
+<form method="post" asp-action="Sil" asp-route-id="@p.Id" class="d-flex gap-2 mt-2">
+<a class="btn btn-outline-primary btn-sm" asp-action="Duzenle" asp-route-id="@p.Id">Düzenle</a>
+<button type="submit" class="btn btn-sm text-danger" data-confirm="Paket kaldırılsın mı?">Kaldır</button></form>}
+</div>}
 </div>
-
-<div class="card border-0 shadow-sm">
-    <div class="card-body p-0">
-        <table class="table table-hover table-borderless align-middle mb-0">
-            <thead class="table-light border-bottom">
-                <tr>
-                    <th class="py-3 px-4">Paket Adı</th>
-                    <th class="py-3">Fiyat (₺)</th>
-                    <th class="py-3 text-end px-4">İşlemler</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model != null && Model.Any())
-                {
-                    foreach (var p in Model)
-                    {
-                        <tr class="border-bottom">
-                            <td class="px-4 fw-bold text-dark">@p.PaketAdi</td>
-                            <td class="text-success fw-bold">@p.Fiyat.ToString("N2") ₺</td>
-                            <td class="text-end px-4">
-                                <!-- DÜZENLE BUTONU (Verileri Modala Aktarır) -->
-                                <button class="btn btn-sm btn-outline-secondary me-1"
-                                        data-click="paketiDuzenle" data-id="@p.Id" data-name="@p.PaketAdi" data-amount="@p.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                        title="Düzenle">
-                                    <i class="fa-solid fa-pen"></i>
-                                </button>
-                                <!-- SİL BUTONU -->
-                                <form method="post" asp-action="Sil" asp-route-id="@p.Id" class="d-inline"><button class="btn btn-sm btn-outline-danger" data-confirm="Paket arşive taşınsın mı?">Sil</button></form>
-                            </td>
-                        </tr>
-                    }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="3" class="text-center py-5 text-muted fst-italic">
-                            <i class="fa-solid fa-folder-open fs-1 mb-3 d-block text-black-50"></i>
-                            Henüz sisteme kayıtlı bir paket bulunmuyor.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- YENİ PAKET EKLEME MODALI -->
-<div class="modal fade" id="yeniPaketModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title"><i class="fa-solid fa-plus me-2"></i>Yeni Paket Oluştur</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <form asp-action="Ekle" method="post">
-                <div class="modal-body bg-light">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Paket Adı</label>
-                        <input type="text" name="paketAdi" class="form-control" placeholder="Örn: Dış Çekim ve Albüm" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Paket Fiyatı (₺)</label>
-                        <input type="number" name="paketFiyati" class="form-control" placeholder="Örn: 25000" required>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
-                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-check me-2"></i>Paketi Kaydet</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- PAKET DÜZENLEME MODALI -->
-<div class="modal fade" id="duzenlePaketModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-secondary text-white">
-                <h5 class="modal-title"><i class="fa-solid fa-pen me-2"></i>Paket Bilgilerini Güncelle</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <form asp-action="Guncelle" method="post">
-                <div class="modal-body bg-light">
-                    <!-- Gizli ID Alanı -->
-                    <input type="hidden" id="duzenleId" name="id" />
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Paket Adı</label>
-                        <input type="text" id="duzenleAdi" name="paketAdi" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Paket Fiyatı (₺)</label>
-                        <input type="number" id="duzenleFiyati" name="paketFiyati" class="form-control" required>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check me-2"></i>Değişiklikleri Kaydet</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-@section Scripts {
-    <script src="~/js/paketler.js" asp-append-version="true"></script>
-}
