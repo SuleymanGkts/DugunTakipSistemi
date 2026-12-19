@@ -571,6 +571,9 @@ namespace DugunTakipSistemi.Migrations
                     b.Property<int?>("PaketId")
                         .HasColumnType("int");
 
+                    b.Property<string>("PaketSecimiJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SozlesmeDetayi")
                         .HasColumnType("nvarchar(max)");
 

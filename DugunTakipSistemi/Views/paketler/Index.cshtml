@@ -1,8 +1,12 @@
 @model List<Paket>
+@inject ApplicationDbContext Store
+<link rel="stylesheet" href="~/css/paket-tv.css" asp-append-version="true">
 @{ ViewData["Title"]="Paketler"; }
 <div class="gp mx-auto" style="max-width:920px">
 <div class="gp-head"><h2>Hizmet paketleri</h2>
-@if(!User.IsInRole("Okuyucu") && Lisans.Aktif){<a class="btn btn-primary" asp-action="Duzenle">+ Yeni paket</a>}</div>
+<div class="d-flex gap-2 flex-wrap">
+@if(Model.Count>0){<button id="tvAc" class="btn btn-outline-primary"><i class="fa-solid fa-tv"></i> TV modu</button>}
+@if(!User.IsInRole("Okuyucu") && Lisans.Aktif){<a class="btn btn-primary" asp-action="Duzenle">+ Yeni paket</a>}</div></div>
 @if(Model.Count==0){<p class="gp-card">İlk paketinizi oluşturup hizmetleri ve fiyatlarını ekleyin.</p>}
 @foreach(var p in Model){
 <div class="gp-card">
@@ -15,3 +19,30 @@
 <button type="submit" class="btn btn-sm text-danger" data-confirm="Paket kaldırılsın mı?">Kaldır</button></form>}
 </div>}
 </div>
+
+@if(Model.Count > 0){
+<dialog id="paketTv" aria-label="Paket sunumu">
+    <header>
+        <div><small>@Store.Firmalar.Select(f=>f.Unvan).FirstOrDefault()</small>
+            <h1>Çekim paketleri</h1></div>
+        <button id="tvKapat" type="button" autofocus>Çıkış ×</button>
+    </header>
+    <div class="tv-liste">
+    @foreach(var p in Model){
+        <article>
+            <h2>@p.PaketAdi</h2>
+            <strong>@p.Fiyat.ToString(p.Fiyat%1==0?"N0":"N2") ₺</strong>
+            @foreach(var k in p.Kalemler()){
+                <div class="tv-satir"><span>@k.Ad</span><b>@k.Fiyat.ToString(k.Fiyat%1==0?"N0":"N2") ₺</b></div>
+            }
+        </article>
+    }
+    </div>
+    <div class="tv-gecis">
+        <button id="tvGeri" aria-label="Önceki sayfa">←</button>
+        <span id="tvSayfa" aria-live="polite"></span>
+        <button id="tvIleri" aria-label="Sonraki sayfa">→</button>
+    </div>
+</dialog>
+<script src="~/js/paket-tv.js" asp-append-version="true"></script>
+}

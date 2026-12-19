@@ -203,7 +203,9 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="text-primary fw-bold mb-0"><i class="fa-regular fa-calendar-check me-2"></i> Çekim takvimi</h4>
-    <div class="d-flex flex-wrap gap-2"><a href="/Cikti/Hafta" class="btn btn-outline-secondary">Haftalık liste</a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-primary" id="takvimTvAc"><i class="fa-solid fa-tv"></i> TV modu</button>
+        <a href="/Cikti/Hafta" class="btn btn-outline-secondary">Haftalık liste</a>
 <button class="btn btn-primary shadow-sm fw-semibold px-3" data-click="yeniRezervasyonAc"><i class="fa-solid fa-plus me-1"></i> Yeni çekim</button>
     </div>
 </div>
@@ -454,21 +456,25 @@
 
                             <div class="row g-2 mb-3">
                                 <div class="col-md-12">
-                                    <label class="small text-primary fw-semibold">Paket Seçimi</label>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="small text-primary fw-semibold" for="yeniPaketSelect">Paket Seçimi</label>
+                                        <button type="button" id="secimTvAc" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-tv"></i> TV modu</button>
+                                    </div>
                                     <select class="form-select" name="PaketId" id="yeniPaketSelect" data-change="paketSecildi">
-                                        <option value="" data-fiyat="0" data-sure="4">Seçiniz</option>
+                                        <option value="" data-fiyat="0" data-sure="4">Paketsiz / özel anlaşma</option>
                                         @if (ViewBag.Paketler != null)
                                         {
                                             foreach (var pkt in ViewBag.Paketler)
                                             {
-                                                <option value="@pkt.Id" data-fiyat="@pkt.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-sure="@pkt.SureSaat">
-                                                    @pkt.PaketAdi — @pkt.Fiyat.ToString("N0") ₺
+                                                <option value="@pkt.Id" data-icerik="@Json.Serialize(CekimPaketi.Katalog((Paket)pkt).EkleriGetir((int)pkt.Id, (List<Paket>)ViewBag.Paketler).Ekran()).ToString()" data-fiyat="@pkt.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-sure="@pkt.SureSaat">
+                                                    @pkt.PaketAdi — @pkt.Fiyat.ToString("N2") ₺
                                                 </option>
                                             }
                                         }
                                     </select>
                                 </div>
                             </div>
+                        <div id="paketHizmetleri" class="mb-3" hidden></div>
 
                             <div class="row g-2 mb-3">
                                 <div class="col-md-12">
@@ -535,9 +541,36 @@
     </div>
 </div>
 
+<link rel="stylesheet" href="~/css/rez-tv.css" asp-append-version="true">
+<dialog id="rezTv" aria-labelledby="rtBaslik">
+    <div class="rt-ust">
+        <div><small id="rtEtiket"></small><h2 id="rtBaslik"></h2></div>
+        <div class="rt-nav">
+            <button type="button" id="rtGeri" aria-label="Önceki hafta">←</button>
+            <button type="button" id="rtBugun">Bu hafta</button>
+            <button type="button" id="rtIleri" aria-label="Sonraki hafta">→</button>
+        </div>
+        <button type="button" id="rtCik">Çıkış ×</button>
+    </div>
+    <section id="rtTakvim">
+        <div id="rtGunler"></div>
+        <p id="rtDurum" role="status"></p>
+    </section>
+    <section id="rtSecim" hidden>
+        <div class="rt-fiyat">
+            <select id="rtPaket" aria-label="Paket seçimi"></select>
+            <div>Toplam <strong id="rtToplam" aria-live="polite"></strong></div>
+        </div>
+        <div id="rtListeler">
+            <div><h3>Pakete dahil</h3><div id="rtAna"></div></div>
+            <div><h3>Ek hizmetler</h3><div id="rtEk"></div></div>
+        </div>
+    </section>
+</dialog>
 @section Scripts {
     <script src='/lib/calendar/main.min.js'></script>
     <script src='/lib/calendar/locales-all.min.js'></script>
 
     <script src="~/js/rezervasyon.js" asp-append-version="true" data-selected-id="@ViewBag.SeciliRezId"></script>
+    <script src="~/js/rez-tv.js" asp-append-version="true"></script>
 }

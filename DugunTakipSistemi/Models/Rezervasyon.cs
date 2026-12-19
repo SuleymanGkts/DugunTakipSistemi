@@ -20,6 +20,7 @@ namespace DugunTakipSistemi.Models
         public Musteri Musteri { get; set; } = null!;
 
         // Paket/Hizmet Bağlantısı
+        public string? PaketSecimiJson { get; set; }
         public int? PaketId { get; set; }
         public Paket? Paket { get; set; }
 

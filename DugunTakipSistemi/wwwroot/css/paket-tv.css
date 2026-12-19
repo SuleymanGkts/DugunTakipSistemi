@@ -1,0 +1,25 @@
+#paketTv {
+    position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+    border:0; padding:clamp(18px,4vw,90px); color:#f8fbff; overflow:auto;
+    background:radial-gradient(ellipse at left top,#16484a,transparent 65%),#081f2a;
+    font-size:clamp(18px,1.42vw,46px); line-height:1.38;
+}
+body:has(#paketTv[open]) { overflow:hidden }
+#paketTv[open] { display:flex; flex-direction:column; gap:4vh }
+#paketTv [hidden] { display:none!important }
+#paketTv header, #paketTv .tv-gecis, #paketTv .tv-satir {
+    display:flex; align-items:center; justify-content:space-between; gap:1em;
+}
+#paketTv header {position:static;background:transparent; flex-wrap:wrap}
+#paketTv small { color:#90e3cb; letter-spacing:.12em; font-weight:600 }
+#paketTv h1 { font-size:2.1em; margin:.2em 0 0; color:inherit }
+#paketTv button { background:#ffffff10; color:inherit; border:1px solid #ffffff55; border-radius:2em; padding:.4em 1em; font-size:.9em }
+#paketTv button:hover {background:#ffffff30}
+#paketTv .tv-liste { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:1.6vw; margin:auto 0 }
+#paketTv article { background:#f7faf8; color:#132f38; padding:1.35em; border-radius:1em; overflow-wrap:anywhere }
+#paketTv h2 { color:inherit; font-weight:700; font-size:1.35em; margin:0 }
+#paketTv strong { display:block; color:#076c60; font-size:1.95em; margin:.3em 0 .65em; font-weight:750 }
+#paketTv .tv-satir { border-top:1px solid #cededc; padding:.85em 0; gap:.6em }
+#paketTv b { white-space:nowrap; font-size:.93em }
+#paketTv .tv-gecis { justify-content:center }
+@media(max-width:540px){#paketTv article{padding:1em} #paketTv h1{font-size:1.5em}}

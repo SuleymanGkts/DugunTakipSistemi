@@ -15,15 +15,78 @@ function sozlesmeAc() {
     window.open('/Rezervasyon/SozlesmeYazdir?id=' + gecerliRezData.id, '_blank');
 }
 
+let aktifPaket = null;
+const tlPaket = new Intl.NumberFormat('tr-TR', {style:'currency',currency:'TRY'});
+function seciliHizmetler() {
+    return Array.from(document.querySelectorAll('#paketHizmetleri input:checked'), el=>Number(el.value));
+}
+function hizmetToplami() {
+    const kurus = seciliHizmetler().reduce((t,i)=>t+Math.round(aktifPaket.kalemler[i].fiyat*100),0);
+    $('#paketFiyatiInput').val((kurus/100).toFixed(2));
+}
+function hizmetleriGoster(paket, bedel=0) {
+    aktifPaket=paket;
+    const alan=document.getElementById('paketHizmetleri');
+    alan.replaceChildren();
+    alan.hidden=!paket;
+    $('#paketFiyatiInput').prop('readOnly',!!paket).val(bedel);
+    if(!paket)return;
+    const baslik=document.createElement('strong');
+    baslik.textContent=paket.ad+' · Bu çekime dahil hizmetler';
+    alan.append(baslik);
+    const ekler=document.createElement('details');
+    ekler.className='mt-2 border rounded p-2 bg-light';
+    const ozet=document.createElement('summary');
+    ozet.className='fw-semibold text-primary';
+    ekler.append(ozet);
+    function ekOzet(){
+        const adet=ekler.querySelectorAll('input:checked').length;
+        ozet.textContent='Diğer paketlerden ek hizmetler ('+paket.kaynaklar.length+')'+(adet?' · '+adet+' seçildi':'');
+    }
+    paket.kalemler.forEach((k,i)=>{
+        const satir=document.createElement('label');
+        satir.className='d-flex align-items-center gap-2 py-2 border-bottom small';
+        const kutu=document.createElement('input');
+        kutu.type='checkbox';
+        kutu.className='form-check-input m-0 flex-shrink-0';
+        kutu.value=i;
+        kutu.checked=paket.secilen==null || paket.secilen.includes(i);
+        kutu.addEventListener('change',hizmetToplami);
+        const fiyat=document.createElement('span');
+        fiyat.className='ms-auto text-nowrap';
+        fiyat.textContent=tlPaket.format(k.fiyat);
+        satir.append(kutu,document.createTextNode(k.ad),fiyat);
+        if(i<paket.anaAdet) alan.append(satir);
+        else {
+            const ad=document.createElement('span');
+            ad.textContent=k.ad;
+            const kaynak=document.createElement('small');
+            kaynak.className='text-muted d-block';
+            kaynak.textContent=paket.kaynaklar[i-paket.anaAdet];
+            ad.append(kaynak);
+            satir.replaceChildren(kutu,ad,fiyat);
+            kutu.addEventListener('change',ekOzet);
+            ekler.append(satir);
+        }
+    });
+    if(paket.kaynaklar?.length){
+        ekOzet();
+        ekler.open=paket.kaynaklar.length<=6 || !!ekler.querySelector('input:checked');
+        ekler.style.maxHeight='16rem';
+        ekler.style.overflowY='auto';
+        alan.append(ekler);
+    }
+    hizmetToplami();
+}
+
 function paketSecildi() {
     var seciliOption = $('#yeniPaketSelect').find(':selected');
-    var fiyat = parseFloat(seciliOption.attr('data-fiyat')) || 0;
-    var sureSaat = parseInt(seciliOption.attr('data-sure')) || 4;
-
-    if (fiyat > 0) {
-        $('#paketFiyatiInput').val(fiyat);
-    }
-
+    const id=Number(seciliOption.val());
+    const eski=$('#formRezervasyonId').val() && gecerliRezData?.paketId===id
+        ? gecerliRezData.paketSecimi : null;
+    hizmetleriGoster(id ? eski || JSON.parse(seciliOption.attr('data-icerik')) : null);
+    if(!id)return;
+    var sureSaat=parseInt(seciliOption.attr('data-sure')) || 4;
     var basVal = $('#baslangicInput').val();
     if (basVal) {
         var basDate = new Date(basVal);
@@ -50,6 +113,7 @@ function yeniRezervasyonAc(tarihStr = null) {
     $('#formRezervasyonId,#kaynakTeklif').val('');
     $('#ciftBilgileri').prop('open',false);
     $('#yeniPaketSelect').val('');
+    hizmetleriGoster(null);
     $('#yeniMekanInput').val('');
     $('input[name="Email"]').val('');
     $('textarea[name="GelinAdres"]').val('');
@@ -101,7 +165,7 @@ function rezervasyonDuzenle() {
     $('input[name="Bitis"]').val(gecerliRezData.bitis);
     $('#yeniMekanInput').val(gecerliRezData.mekanAd !== '-' ? gecerliRezData.mekanAd : '');
     $('#yeniPaketSelect').val(gecerliRezData.paketId || '');
-    $('input[name="PaketFiyati"]').val(gecerliRezData.toplamUcret);
+    hizmetleriGoster(gecerliRezData.paketSecimi,gecerliRezData.toplamUcret);
     $('input[name="Kapora"]').val(gecerliRezData.alinanKapora);
     $('textarea[name="Notlar"]').val(gecerliRezData.notlar);
     $('#detayModal').modal('hide');
@@ -276,6 +340,10 @@ function rezervasyonKaydet() {
     if(new Date(bas)<=new Date() && !(rezIdStr && bas===gecerliRezData?.baslangic && bit===gecerliRezData?.bitis))
         return alert('Geçmiş bir saate çekim eklenemez veya taşınamaz.');
     var paketIdStr = $('#yeniPaketSelect').val();
+    if(aktifPaket && !seciliHizmetler().length)
+        return alert('En az bir hizmet seçin veya Paketsiz seçeneğini kullanın.');
+    if(Number($('[name=Kapora]').val())>Number($('#paketFiyatiInput').val()))
+        return alert('Tahsilat yeni toplamı aşıyor. Gerekirse önce İş takibi üzerinden iade yapın.');
 
     var data = {
         RezervasyonId: rezIdStr ? parseInt(rezIdStr) : null,
@@ -294,6 +362,8 @@ function rezervasyonKaydet() {
         Baslangic: $('input[name="Baslangic"]').val(),
         Bitis: $('input[name="Bitis"]').val(),
         MekanAdi: mekanAdi, Vade:$('#vade').val()||null, IslemTuru:$('#cekimTuru').val(),TeklifId:Number($('#kaynakTeklif').val())||null,
+        Hizmetler: aktifPaket ? seciliHizmetler() : null,
+        PaketKodu: aktifPaket?.kod ?? null,
         PaketId: paketIdStr ? parseInt(paketIdStr) : null,
         PaketFiyati: parseFloat($('input[name="PaketFiyati"]').val()) || 0,
         Surum: rezIdStr ? gecerliRezData?.surum : null,

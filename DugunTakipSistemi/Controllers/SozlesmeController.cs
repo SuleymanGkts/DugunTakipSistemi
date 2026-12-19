@@ -24,6 +24,9 @@ public class SozlesmeController(ApplicationDbContext db) : Controller
         var m = r.Musteri;
         var cift = string.Join(" & ", new[] {m.GelinAdSoyad,m.DamatAdSoyad}.Where(x=>!string.IsNullOrWhiteSpace(x)));
         var f = db.Firmalar.First();
+        var paket = CekimPaketi.Oku(r);
+        var hizmetler = paket == null ? "" : string.Concat(paket.Hizmetler()
+            .Select(k=>$"\n• {k.Ad} — {k.Fiyat:N2} TL"));
         var b = new Belge
         {
             Ad = m.AdSoyad,
@@ -38,7 +41,7 @@ Adres       {m.Adres ?? "—"}
 
 Çekim       {r.SozlesmeDetayi ?? "Belirtilmedi"} · {r.Mekan?.MekanAdi}
 Zaman       {r.BaslangicTarihi:dd.MM.yyyy HH:mm} – {r.BitisTarihi:dd.MM.yyyy HH:mm}
-Hizmet      {r.Paket?.PaketAdi ?? "Özel anlaşma"}
+Hizmet      {paket?.Ad ?? r.Paket?.PaketAdi ?? "Özel anlaşma"}{hizmetler}
 
 Bedel       {r.ToplamUcret:N2} TL     Tahsil edilen   {r.AlinanKapora:N2} TL
 Kalan       {r.KalanBakiye:N2} TL     Son ödeme   {r.Vade?.ToString("dd.MM.yyyy") ?? "Belirtilmedi"}

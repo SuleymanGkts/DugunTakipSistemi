@@ -5,9 +5,10 @@
     const message=notice.querySelector('span'), button=notice.querySelector('button');
     const changed=new Set();
     let pending=false, active=null, timer, refreshTimer, retry=1000, expired=false;
-    const editing=()=>changed.size>0 || !!document.querySelector('.modal.show,[contenteditable="true"]:focus');
+    const editing=()=>changed.size>0 || !!document.querySelector('#paketTv[open],#rezTv[open],.modal.show,[contenteditable="true"]:focus');
     function track(e) {
         const el=e.target;
+        if(el.closest('#rezTv'))return;
         if(!el.matches('input,textarea,select,[contenteditable="true"]'))return;
         if(el.closest('#isAra'))return;
         changed.add(el);

@@ -35,6 +35,8 @@ namespace DugunTakipSistemi.Controllers
         public int MekanId { get; set; }
         public string? MekanAdi { get; set; }
         public int? PaketId { get; set; }
+        public int[]? Hizmetler { get; set; }
+        public string? PaketKodu { get; set; }
         public decimal PaketFiyati { get; set; }
         public string? Surum {get;set;}
         public decimal? OncekiTahsilat { get; set; }
@@ -103,8 +105,25 @@ namespace DugunTakipSistemi.Controllers
                 if (veri.Baslangic < DateTime.Now &&
                     !_context.Rezervasyonlar.Any(r => r.Id == veri.RezervasyonId && r.BaslangicTarihi == veri.Baslangic && r.BitisTarihi == veri.Bitis))
                     return Json(new { success = false, mesaj = "Geçmiş bir saate çekim eklenemez veya taşınamaz." });
-                if (veri.PaketId > 0 && !_context.Paketler.Any(p => p.Id == veri.PaketId))
-                    return Json(new { success = false, mesaj = "Paket bulunamadı." });
+                string? secimJson = null;
+                if (veri.PaketId > 0)
+                {
+                    var paket = _context.Paketler.SingleOrDefault(p=>p.Id==veri.PaketId);
+                    if (paket == null) return Json(new {success=false, mesaj="Paket bulunamadı."});
+                    var eski = veri.RezervasyonId > 0 ? _context.Rezervasyonlar.AsNoTracking()
+                        .SingleOrDefault(r=>r.Id==veri.RezervasyonId && r.PaketId==veri.PaketId) : null;
+                    var kayit = eski == null ? null : CekimPaketi.Oku(eski);
+                    // İçeriği kayıtlı olmayan eski anlaşmanın bedeli değişmeden korunabilir.
+                    if (!(eski != null && kayit == null && veri.PaketKodu == null &&
+                        veri.Hizmetler == null && eski.ToplamUcret == veri.PaketFiyati))
+                    {
+                        var kaynak = (kayit ?? CekimPaketi.Katalog(paket))
+                            .EkleriGetir(paket.Id, _context.Paketler.AsNoTracking().ToList());
+                        if (kaynak.Kod()!=veri.PaketKodu ||
+                            (secimJson=kaynak.Sec(veri.Hizmetler,veri.PaketFiyati))==null)
+                            return Json(new {success=false, mesaj="Paket içeriği veya tutarı değişti. Sayfayı yenileyip seçimi kontrol edin."});
+                    }
+                }
                 if (veri.RezervasyonId > 0 && _context.Rezervasyonlar.Any(r => r.Id == veri.RezervasyonId &&
                     r.Personeller.Any(p => p.Rezervasyonlar.Any(x => x.IptalZamani==null && x.Id != r.Id && x.BaslangicTarihi < veri.Bitis && x.BitisTarihi > veri.Baslangic))))
                     return Json(new { success = false, mesaj = "Atanan personelin bu saatte başka bir çekimi var." });
@@ -196,6 +215,7 @@ namespace DugunTakipSistemi.Controllers
                     rezervasyon.BitisTarihi = veri.Bitis;
                     rezervasyon.MekanId = veri.MekanId;
                     rezervasyon.PaketId = (veri.PaketId.HasValue && veri.PaketId > 0) ? veri.PaketId : null;
+                    rezervasyon.PaketSecimiJson = secimJson;
                     rezervasyon.ToplamUcret = veri.PaketFiyati;
                     rezervasyon.Notlar = veri.Notlar;
 
@@ -216,6 +236,7 @@ namespace DugunTakipSistemi.Controllers
                         SozlesmeDetayi = veri.IslemTuru?.Trim(),
                         BaslangicTarihi = veri.Baslangic,
                         BitisTarihi = veri.Bitis,
+                        PaketSecimiJson = secimJson,
                         ToplamUcret = veri.PaketFiyati,
                         AlinanKapora = veri.Kapora,
                         MekanId = veri.MekanId,
@@ -312,7 +333,8 @@ namespace DugunTakipSistemi.Controllers
                     mekanId = r.MekanId,
                     mekanAd = r.Mekan != null ? r.Mekan.MekanAdi : "-",
                     paketId = r.PaketId,
-                    paketAd = r.Paket != null ? $"{r.Paket.PaketAdi} ({r.Paket.Fiyat:N0} ₺)" : "Standart / Özel Anlaşma",
+                    paketSecimi = CekimPaketi.Oku(r)?.EkleriGetir(r.PaketId.GetValueOrDefault(), _context.Paketler.AsNoTracking().ToList()).Ekran(),
+                    paketAd = r.Paket != null ? $"{CekimPaketi.Oku(r)?.Ad ?? r.Paket.PaketAdi} ({r.ToplamUcret:N2} ₺)" : "Standart / Özel Anlaşma",
                     toplamUcret = r.ToplamUcret,
                     alinanKapora = r.AlinanKapora,
                     kalanBakiye = r.ToplamUcret - r.AlinanKapora,

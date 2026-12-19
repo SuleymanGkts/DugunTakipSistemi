@@ -1,0 +1,36 @@
+body:has(#rezTv[open]){overflow:hidden}
+#rezTv {
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
+ padding:clamp(16px,3vw,90px);border:0;color:#f5fbff;
+ background:radial-gradient(ellipse at top left,#174d50,transparent 65%),#081f2a;
+ font:500 clamp(17px,1.35vw,50px)/1.4 system-ui,sans-serif;overflow:auto
+}
+#rezTv [hidden]{display:none!important}
+#rezTv .rt-ust,#rezTv .rt-fiyat,#rezTv .rt-nav,#rezTv label {
+ display:flex;align-items:center;justify-content:space-between;gap:.65em;flex-wrap:wrap
+}
+#rezTv .rt-ust{margin-bottom:4vh}
+#rezTv small,#rtDurum{color:#a2e5d5}
+#rezTv h2{color:inherit;font-size:1.8em;margin:.15em 0}
+#rezTv button,#rezTv select{font:inherit;padding:.4em .85em;border-radius:1.5em;border:1px solid #ffffff55;background:#ffffff10;color:inherit}
+#rezTv button:hover{background:#ffffff30}
+#rtGunler{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.7vw}
+#rtGunler article,#rtListeler>div{background:#f6faf9;color:#12303b;border-radius:.85em;padding:1em}
+#rtGunler article{min-height:54vh;padding:.65em;text-align:center}
+#rtGunler article.bugun{box-shadow:inset 0 0 0 .2em #49cab3;background:#ddfaf3}
+#rtGunler b{font-size:1.6em;display:block}
+#rtGunler h3{color:inherit;font-size:.83em;margin:.2em 0 1em}
+#rtGunler span{display:block;background:#ffe6cf;color:#813800;font-size:.8em;border-radius:.55em;padding:.55em 0;margin:.4em 0;font-weight:700}
+#rtGunler span.bos{background:#d5f2e9;color:#12614f}
+#rtDurum{margin:1em 0 0}
+#rezTv select{background:white;color:#12303b;max-width:100%}
+#rtToplam{color:#9ff0d6;font-size:1.6em;margin-left:.4em}
+#rtListeler{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;margin-top:3vh}
+#rtListeler h3{color:#0d635d;font-size:1.12em;margin-bottom:.6em}
+#rezTv label{cursor:pointer;flex-wrap:nowrap;padding:.58em 0;border-top:1px solid #c9dddb;color:#12303b;font-size:.91em}
+#rezTv label span{flex:1;overflow-wrap:anywhere}
+#rezTv label small{display:block;color:#537077;font-size:.73em}
+#rezTv input[type=checkbox]{width:1.12em;height:1.12em;accent-color:#007369;flex-shrink:0}
+#rezTv label b{white-space:nowrap}
+@media(max-width:1060px){#rtGunler{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.65em}#rtGunler article{min-height:0}}
+@media(max-width:780px){#rtListeler{grid-template-columns:1fr}#rezTv .rt-ust{margin-bottom:1em}}
